@@ -14,6 +14,8 @@ PLAYWRIGHT_CHANNEL=msedge npx playwright test
 
 `investment-model.spec.ts` 验证个人模型表单、13 标的、缺证据状态及手机布局；`real-investment-model.integration.spec.ts` 使用真实行情与数据库验证个人模型报告、刷新恢复及 JSON/Markdown/PDF 导出。新迁移 V3 必须已执行。
 
+`investment-panels.spec.ts` 用 mock 数据覆盖“我的投资模型”页的组合与提醒面板：价格提醒与每日体检提醒的去复核、已读，持仓体检的越线项与缺行情说明，净值曲线（缺口虚线、不足两天的说明），保存持仓后体检刷新，按持仓推算填入四项，以及 390 / 768 / 1440 像素下有数据时无横向溢出。
+
 `review-reuse.spec.ts` 检查历史证据载入、日期保留、当前风险重置及读取失败不清空表单；`real-review-reuse.integration.spec.ts` 使用真实数据库验证最新有来源查询、跳过空复核/通用分析、来源报告不变和新报告回溯。需执行 V4 迁移。
 
 旧库兼容性测试额外要求 `ALPHAMIND_E2E_LEGACY_FIXTURE=1`，仅用于已在 V1 schema 中准备 `legacy-report-v1` 样本、随后升级至 V2 的隔离测试环境；普通环境不需要设置。
