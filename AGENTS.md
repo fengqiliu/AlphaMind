@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+This file is the project guide for every coding agent and contributor (Claude Code, Codex, Copilot). `CLAUDE.md` and `.github/copilot-instructions.md` only point here — keep this file as the single source of truth. Architecture maps, dependency rules and governance records live in [`docs/architecture/`](./docs/architecture/README.md).
 
 ## Project Overview
 
