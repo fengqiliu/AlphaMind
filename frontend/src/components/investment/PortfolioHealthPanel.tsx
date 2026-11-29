@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { BellRing, Check, Loader2, RefreshCw, Stethoscope } from "lucide-react";
 import { Button } from "@/components/common/Button";
+import { formatShortDateTime } from "@/utils";
 import { acknowledgeHealthAlert, getHealthAlerts, getPortfolioHealth } from "@/api/portfolio";
 import type { HealthAlert, HealthKind, PortfolioHealth } from "@/types/portfolio";
 
@@ -19,14 +20,6 @@ const KIND_LABELS: Record<HealthKind, string> = {
 
 /** 提前提示，不算越线：用中性色。 */
 const ADVISORY: ReadonlySet<HealthKind> = new Set(["REVIEW_EXPIRING"]);
-
-const formatTime = (value: string) =>
-  new Date(value).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 /** 每日收盘后自动体检产生的新提醒：某项首次越线时记一条，持续越线不重复。 */
 function HealthAlertList({
@@ -90,7 +83,7 @@ function HealthAlertList({
               </p>
               <p className="mt-1 text-xs text-[var(--text-secondary)]">
                 {alert.message}
-                <span className="ml-2 text-[var(--text-muted)]">{formatTime(alert.triggeredAt)}</span>
+                <span className="ml-2 text-[var(--text-muted)]">{formatShortDateTime(alert.triggeredAt)}</span>
               </p>
             </div>
             <div className="flex gap-2">
