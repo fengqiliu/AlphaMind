@@ -1,4 +1,4 @@
-import api from "@/api/client";
+import api, { unwrap, unwrapOptional, unwrapOr } from "@/api/client";
 import type {
   HealthAlert,
   PortfolioHealth,
@@ -10,15 +10,12 @@ import type {
 /** 尚未录入时返回 null。 */
 export const getPortfolio = async (): Promise<PortfolioProfile | null> => {
   const { data } = await api.get("/portfolio");
-  if (data.code === 404) return null;
-  if (data.code !== 200 || !data.data) throw new Error(data.message || "持仓加载失败");
-  return data.data;
+  return unwrapOptional<PortfolioProfile>(data, "持仓加载失败");
 };
 
 export const savePortfolio = async (profile: PortfolioProfile): Promise<PortfolioProfile> => {
   const { data } = await api.put("/portfolio", profile);
-  if (data.code !== 200 || !data.data) throw new Error(data.message || "持仓保存失败");
-  return data.data;
+  return unwrap<PortfolioProfile>(data, "持仓保存失败");
 };
 
 export const computeRiskBudget = async (
@@ -30,33 +27,28 @@ export const computeRiskBudget = async (
     { stockCode, plannedBuyAmount },
     { timeout: 120000 },
   );
-  if (data.code !== 200 || !data.data) throw new Error(data.message || "组合推算失败");
-  return data.data;
+  return unwrap<RiskBudget>(data, "组合推算失败");
 };
 
 /** 尚未录入持仓时返回 null。 */
 export const getPortfolioHealth = async (): Promise<PortfolioHealth | null> => {
   const { data } = await api.get("/portfolio/health", { timeout: 120000 });
-  if (data.code === 404) return null;
-  if (data.code !== 200 || !data.data) throw new Error(data.message || "持仓体检失败");
-  return data.data;
+  return unwrapOptional<PortfolioHealth>(data, "持仓体检失败");
 };
 
 /** 最近 days 天的每日快照，按日期升序；缺行情的日子没有记录。 */
 export const getPortfolioSnapshots = async (days = 180): Promise<PortfolioSnapshotPoint[]> => {
   const { data } = await api.get("/portfolio/snapshots", { params: { days } });
-  if (data.code !== 200 || !data.data) throw new Error(data.message || "净值快照加载失败");
-  return data.data;
+  return unwrap<PortfolioSnapshotPoint[]>(data, "净值快照加载失败");
 };
 
 /** 每日体检产生的未读提醒。 */
 export const getHealthAlerts = async (): Promise<HealthAlert[]> => {
   const { data } = await api.get("/portfolio/health/alerts");
-  if (data.code !== 200) throw new Error(data.message || "体检提醒加载失败");
-  return data.data ?? [];
+  return unwrapOr<HealthAlert[], HealthAlert[]>(data, "体检提醒加载失败", []);
 };
 
 export const acknowledgeHealthAlert = async (id: number): Promise<void> => {
   const { data } = await api.post(`/portfolio/health/alerts/${id}/ack`);
-  if (data.code !== 200) throw new Error(data.message || "标记已读失败");
+  unwrapOr(data, "标记已读失败", undefined);
 };

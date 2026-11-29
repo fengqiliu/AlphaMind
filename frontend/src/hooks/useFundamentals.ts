@@ -1,9 +1,7 @@
 import { useEffect, useState } from "react";
 import { isAxiosError } from "axios";
-import api from "@/api/client";
+import { FUNDAMENTALS_UNAVAILABLE, getFundamentals } from "@/api/investmentModel";
 import type { Fundamentals } from "@/types/investment";
-
-const FALLBACK = "财报/估值数据暂不可用，请手工填写证据";
 
 /**
  * 读取个人模型标的的自动财报/估值快照。结果连同所属代码一起保存，
@@ -19,24 +17,22 @@ export function useFundamentals(assetCode: string | undefined) {
   useEffect(() => {
     if (!assetCode) return;
     let cancelled = false;
-    api
-      .get(`/investment-model/fundamentals/${encodeURIComponent(assetCode)}`)
-      .then(({ data }) => {
-        if (cancelled) return;
-        const ok = data.code === 200 && data.data?.stockCode === assetCode;
-        setResult({
-          code: assetCode,
-          data: ok ? data.data : null,
-          message: ok ? null : data.message || FALLBACK,
-        });
+    getFundamentals(assetCode)
+      .then((fundamentals) => {
+        if (!cancelled) setResult({ code: assetCode, data: fundamentals, message: null });
       })
       .catch((caught) => {
         if (cancelled) return;
+        // 业务错误（含代码不匹配）带后端提示；网络错误取响应体里的提示
+        const message = isAxiosError(caught)
+          ? caught.response?.data?.message
+          : caught instanceof Error
+            ? caught.message
+            : null;
         setResult({
           code: assetCode,
           data: null,
-          message:
-            (isAxiosError(caught) && caught.response?.data?.message) || FALLBACK,
+          message: message || FUNDAMENTALS_UNAVAILABLE,
         });
       });
     return () => {
