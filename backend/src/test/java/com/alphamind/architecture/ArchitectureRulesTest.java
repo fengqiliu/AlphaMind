@@ -61,6 +61,12 @@ class ArchitectureRulesTest {
         assertOnlyDependencies("llm", Set.of("model"));
     }
 
+    /** 两级缓存是纯基础设施，被 market / news / fundamental 共用，自身不依赖任何业务包。 */
+    @Test
+    void cacheInfrastructureHasNoInternalDependencies() {
+        assertOnlyDependencies("cache", Set.of());
+    }
+
     /** investment / portfolio 通过 AnalysisHistoryService 读写报告，是已记录的例外（任务池 A3/A5）。 */
     @Test
     void useCaseLayerHasNoNewDependents() {
