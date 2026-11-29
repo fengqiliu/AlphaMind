@@ -212,8 +212,8 @@ Report `strategy` and `mode` contain actual execution enum names. Legacy reports
 
 **API Client** (`frontend/src/api/`):
 
-- Axios-based API client for backend communication. The backend reports errors as HTTP 200 with a non-200 body `code`, so every call unwraps the envelope with `unwrap` (data required), `unwrapOr` (fallback when data is absent, e.g. `[]`), or `unwrapOptional` (404 → `null`) from `api/client.ts` — never hand-write `code !== 200` checks.
-- Only `src/api/**` may use the axios instance (ESLint `no-restricted-imports`); components, hooks and pages call the exported API functions. ECharts may only be imported in `src/utils/echarts.ts`.
+- Axios-based API client for backend communication. The backend reports errors as HTTP 200 with a non-200 body `code`, so API functions unwrap the envelope with `unwrap` (data required), `unwrapOr` (fallback when data is absent, e.g. `[]`), or `unwrapOptional` (404 → `null`) from `api/client.ts` — never hand-write `code !== 200` checks. Caveat: eight older functions in `api/client.ts` (`searchStocks`, `getWatchlist`, `getWeeklyValuePicks`, `getAnalysisHistory`, `createChatSession`, `addToWatchlist`, `removeFromWatchlist`, `clearChatSession`) still do not check `code` and return `undefined`/resolve on a business error; changing that is pending (see `docs/architecture/任务池.md` F2). New functions must use an `unwrap*` helper.
+- Only `src/api/**` may use the axios instance; components, hooks and pages call the exported API functions. ESLint `no-restricted-imports` enforces this for default imports of `@/api/client` and `axios` (it matches exact specifiers, so it does not catch relative paths or other named axios exports — keep to the rule anyway). ECharts may only be imported in `src/utils/echarts.ts` (also enforced).
 - Shared display labels live in `src/utils/reportMetadata.ts` (`strategyLabel`, `modeLabel`, `signalLabel`) and `src/utils/index.ts` (number/date formatters).
 
 ### API Contract (Backend Port 8080)

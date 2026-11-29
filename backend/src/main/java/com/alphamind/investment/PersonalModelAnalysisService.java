@@ -19,8 +19,6 @@ import java.util.UUID;
 /** 个人模型独立用例：真实行情 + 明示人工证据 + 确定性决策门，不调用 LLM 或交易接口。 */
 @Service
 public class PersonalModelAnalysisService {
-    /** 复核日期、证据有效期与周线归属都按 A 股交易日历的日期判断，不随服务器时区变化（容器默认 UTC）。 */
-
     private final PersonalModelCatalog catalog;
     private final PersonalModelEngine engine;
     private final ResilientMarketDataService marketData;

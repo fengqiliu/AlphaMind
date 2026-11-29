@@ -2,7 +2,7 @@
 
 import { confidenceTitle } from "@/utils/confidenceMetadata";
 import { cn } from "@/utils";
-import { signalLabel } from "@/utils/reportMetadata";
+import { SIGNAL_LABELS } from "@/utils/reportMetadata";
 import type { Judgment, DebateView } from "@/types";
 import { DebatePosition, SignalType, AgentType } from "@/types";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
@@ -156,7 +156,7 @@ export function DebateResult({
                 signalConfig[judgment.finalSignal.type],
               )}
             >
-              {signalLabel(judgment.finalSignal.type)}
+              {SIGNAL_LABELS[judgment.finalSignal.type]}
             </div>
           </div>
           <div className="text-center p-3 bg-[var(--bg-tertiary)] rounded-xl">

@@ -106,11 +106,11 @@ graph LR
 | 持仓 `portfolio_profile` | PG（单行） | `PortfolioService` | Gate 5、体检、快照 | 手工维护 |
 | 净值快照 | PG | `PortfolioSnapshotService` | 快照面板、回撤峰值 | 同日覆盖 |
 | 体检提醒 + 状态 | PG | `PortfolioHealthAlertService` | 体检面板 | 先写提醒再改状态 |
-| 行情/基本面/新闻缓存 | Redis + 进程内 Map | 各自 `*CacheService` | 各自数据服务 | 同一"两级 + 年龄"机制写了三遍（A7） |
+| 行情/基本面/新闻缓存 | Redis + 进程内 Map | 各自 `*CacheService`，均委托 `cache/TieredSnapshotCache` | 各自数据服务 | 基线时同一机制写了 4 份，已收敛（A7） |
 | Prompt 版本 | **进程内 Map** | `PromptManager` | `BaseAgent` | 重启丢失管理端改动（记录，不在本轮改） |
 | LLM 熔断状态 | 进程内 Map | `LlmManager` | Admin 健康接口 | |
 | Agent 请求上下文 | ThreadLocal | 编排器 / Agent | Agent | 编排器 `finally` 中清理 |
-| 定时任务运行锁 | 进程内 `AtomicBoolean` | 各 Job | 手动触发端点（409） | 同一机制写了五遍（A4） |
+| 定时任务运行锁 | 进程内（`config/SingleFlight`） | 各 Job 持有一个实例 | 手动触发端点（409） | 基线时写了 5 份，已收敛（A4） |
 | 前端分析会话 | Zustand `stores/analysis.ts` + `useAnalysisSession` | `useSSE` 事件 | 分析页 | 唯一 EventSource 所有者 |
 
 ## 5. 行为基线
