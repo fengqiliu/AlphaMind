@@ -212,7 +212,9 @@ Report `strategy` and `mode` contain actual execution enum names. Legacy reports
 
 **API Client** (`frontend/src/api/`):
 
-- Axios-based API client for backend communication
+- Axios-based API client for backend communication. The backend reports errors as HTTP 200 with a non-200 body `code`, so every call unwraps the envelope with `unwrap` (data required), `unwrapOr` (fallback when data is absent, e.g. `[]`), or `unwrapOptional` (404 → `null`) from `api/client.ts` — never hand-write `code !== 200` checks.
+- Only `src/api/**` may use the axios instance (ESLint `no-restricted-imports`); components, hooks and pages call the exported API functions. ECharts may only be imported in `src/utils/echarts.ts`.
+- Shared display labels live in `src/utils/reportMetadata.ts` (`strategyLabel`, `modeLabel`, `signalLabel`) and `src/utils/index.ts` (number/date formatters).
 
 ### API Contract (Backend Port 8080)
 
@@ -252,6 +254,18 @@ Analysis reports persist through `AnalysisReportRepository` (JPA, jsonb columns 
 
 **Strategy Types**: CONSERVATIVE (30% position, -5% stop), BALANCED (50%, -7%), AGGRESSIVE (80%, -10%)
 
+### Shared building blocks and dependency rules
+
+Use the existing canonical implementation instead of writing another copy (see `docs/architecture/决策记录.md`):
+
+- **Market time zone**: `com.alphamind.model.MarketClock.ZONE` (`ZoneId`) and `MarketClock.ZONE_ID` (compile-time `String` for `@Scheduled(zone = …)`). Never write `"Asia/Shanghai"` elsewhere.
+- **Scheduled-job run lock**: `com.alphamind.config.SingleFlight` — one instance per job, shared by the cron trigger and the manual endpoint (which returns 409 when `runOnce()` is empty). `run()` logs and contains failures; `tryRun()` propagates them.
+- **Redis + local snapshot cache**: `com.alphamind.cache.TieredSnapshotCache<T>` — fresh/stale by the snapshot's `retrievedAt`, JSON in Redis kept until stale max age, in-process fallback. New external-data caches wrap it like `MarketDataCacheService` does.
+- **LLM infrastructure**: `com.alphamind.llm` (`LlmManager`, `PromptManager`); it depends only on `model`.
+- **Redis default typing**: `RedisConfig` stores class names for non-final types (e.g. reports pushed by `MemoryService`). Moving or renaming a class that can be reachable from a cached object breaks reading existing cache entries — check before moving DTOs.
+
+`backend/src/test/java/com/alphamind/architecture/ArchitectureRulesTest.java` enforces the package direction rules (nothing depends on `controller`; only `service` depends on `agent`; `agent` never depends on `service`/`controller`; `llm` depends only on `model`; `cache` depends on no business package; only `controller`/`investment`/`portfolio` depend on `service`) and the single time-zone definition. If a change breaks a rule, fix the dependency direction; relaxing a rule needs an ADR first.
+
 ## Key Conventions
 
 - All REST endpoints return `ApiResponse<T>` envelope with `code`, `message`, and `data`; SSE endpoints are the exception, writing raw `event: <name>\ndata: <json>\n\n` frames
@@ -267,6 +281,7 @@ Analysis reports persist through `AnalysisReportRepository` (JPA, jsonb columns 
 
 - Before modifying frontend code, read `frontend/AGENTS.md` and the relevant guides in `frontend/node_modules/next/dist/docs/` — Next.js 16 has breaking changes from earlier versions
 - Backend has committed JUnit/Mockito tests; run `mvn test` for changes to backend behavior. A placeholder health test is not runtime health verification.
+- CI (`.github/workflows/ci.yml`) runs `mvn test`, `eslint` and `next build` on every push; failures are reported as check-run annotations. E2E is not in CI (it needs a running backend and PostgreSQL).
 - Redis is optional; `MemoryService` falls back to local in-memory storage when Redis is unavailable
 - Local backend development uses `dev` Spring profile and requires PostgreSQL database `alphamind_dev`; Flyway runs and Hibernate validates the schema.
 - Analysis history is PostgreSQL-backed; queries are capped at 50 rows at the database level. Chat history uses Redis with in-memory fallback and database persistence.
