@@ -1,7 +1,7 @@
 package com.alphamind.backtest;
 
 import com.alphamind.market.provider.DailyKline;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;

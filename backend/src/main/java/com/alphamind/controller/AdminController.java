@@ -2,8 +2,8 @@ package com.alphamind.controller;
 
 import com.alphamind.model.dto.ApiResponse;
 import com.alphamind.model.enums.AgentType;
-import com.alphamind.service.LlmManager;
-import com.alphamind.service.PromptManager;
+import com.alphamind.llm.LlmManager;
+import com.alphamind.llm.PromptManager;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.bind.annotation.*;

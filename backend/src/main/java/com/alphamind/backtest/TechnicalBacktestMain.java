@@ -2,8 +2,8 @@ package com.alphamind.backtest;
 
 import com.alphamind.market.provider.DailyKline;
 import com.alphamind.market.provider.EastmoneyKlineMarketDataProvider;
-import com.alphamind.service.StockCatalog;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;

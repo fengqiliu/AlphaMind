@@ -1,4 +1,4 @@
-package com.alphamind.service;
+package com.alphamind.llm;
 
 import com.alphamind.model.enums.AgentType;
 import lombok.extern.slf4j.Slf4j;

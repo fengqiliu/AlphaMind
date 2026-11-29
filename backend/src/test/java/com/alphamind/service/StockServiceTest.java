@@ -1,5 +1,6 @@
 package com.alphamind.service;
 
+import com.alphamind.market.service.StockCatalog;
 import com.alphamind.market.provider.MarketQuote;
 import com.alphamind.market.service.MarketDataResolution;
 import com.alphamind.market.service.QuoteResolution;

@@ -1,5 +1,6 @@
 package com.alphamind.service;
 
+import com.alphamind.market.service.StockCatalog;
 import com.alphamind.market.service.QuoteResolution;
 import com.alphamind.market.service.StockQuoteService;
 import com.alphamind.model.dto.StockSearchResult;
@@ -7,7 +8,7 @@ import com.alphamind.model.dto.WeeklyStockRecommendation;
 import com.alphamind.model.dto.WatchlistItem;
 import com.alphamind.model.entity.WatchlistItemEntity;
 import com.alphamind.repository.WatchlistItemRepository;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;

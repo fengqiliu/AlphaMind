@@ -1,8 +1,8 @@
 package com.alphamind.archive;
 
 import com.alphamind.news.service.StockNewsService;
-import com.alphamind.service.StockCatalog;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;

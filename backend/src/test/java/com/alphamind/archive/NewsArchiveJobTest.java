@@ -2,7 +2,7 @@ package com.alphamind.archive;
 
 import com.alphamind.news.service.NewsResolution;
 import com.alphamind.news.service.StockNewsService;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import org.junit.jupiter.api.Test;
 
 import java.util.ArrayList;

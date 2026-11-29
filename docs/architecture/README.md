@@ -33,7 +33,8 @@ Spring Boot 3.5（backend/）
 | 包 | 文件/行 | 职责 | 备注 |
 |---|---|---|---|
 | `agent` | 10 / 1.9k | 8 个分析 Agent、`AgentRouter`、`BaseAgent`（上下文与 LLM 调用） | 单例 + ThreadLocal，编排器负责 `clearContext()` |
-| `service` | 12 / 2.2k | **混合包**：分析用例、两个编排器、报告持久化与映射、聊天、记忆（Redis/向量）、LLM 管理、Prompt 版本、股票目录与自选股 | 见问题 A3 |
+| `service` | 12 / 2.2k | **混合包**：分析用例、两个编排器、报告持久化与映射、聊天、记忆（Redis/向量）、LLM 管理、Prompt 版本、股票目录与自选股 | 见问题 A3；LLM 与股票目录已迁出（A1） |
+| `llm` | 2 / 0.5k | `LlmManager`（多模型调用与熔断）、`PromptManager`（Prompt 版本） | A1 新建；只依赖 `model` |
 | `controller` | 8 / 0.7k | REST/SSE 入口 | 部分控制器内联 `try/catch IllegalArgumentException → 400` |
 | `market` | 16 / 1.1k | 行情提供方链、两级缓存、`ResilientMarketDataService`、`StockQuoteService` | 读取顺序严格：新鲜缓存 → 实时 → 标注过期缓存 → 异常 |
 | `news` | 7 / 0.6k | 新闻提供方、缓存、正文抓取、标题情绪 | 实时抓取旁路写入 `archive` |
@@ -50,7 +51,7 @@ Spring Boot 3.5（backend/）
 
 ## 3. 包依赖图（基线）
 
-由 `import` 统计得到（数字为跨包 import 条数）。粗线为环或反向依赖。
+由 `import` 统计得到。注意：只看 import 会漏掉代码中的全限定名引用（例如 `AnalysisReportDTO` 直接写 `com.alphamind.investment.PersonalModelAssessment`），完整结论见下方"强连通分量"。
 
 ```mermaid
 graph LR
@@ -71,6 +72,15 @@ graph LR
   scoring --> model
   strategy --> model
 ```
+
+**强连通分量（import + 全限定名）**：基线时除 `investment`、`portfolio`、`config`、`repository` 之外，13 个包里有 11 个处在同一个大环中；把全限定名引用也算上后，所有 13 个业务包都在一个环里。根因只有少数几条"回头边"：
+
+1. `model → investment`：通用报告 `AnalysisReportDTO.personalModel` 内嵌整个个人模型评估对象图——这是"个人报告复用通用报告"的产品设计，改动它会触及报告契约（A5，待确认）。
+2. `model → news`：`StockNewsDTO` 放在共享 DTO 包，却依赖新闻领域类型（已修复：移入 `news.service`）。
+3. `archive/backtest → service`：静态参考数据 `StockCatalog` 困在用例层（已修复：移入 `market.service`）。
+4. `agent → service`：LLM 基础设施放在用例层（已修复：独立为 `llm` 包）。
+
+因此治理的可执行目标不是"零环"，而是**分层方向规则**（见 `ArchitectureRulesTest`），在不触碰报告契约的前提下阻止新的倒置依赖。
 
 基线中的环与倒置：
 
