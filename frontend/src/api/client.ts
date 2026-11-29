@@ -27,6 +27,42 @@ export const withApiToken = (url: string): string => {
   return url + (url.includes("?") ? "&" : "?") + `token=${encodeURIComponent(apiToken)}`;
 };
 
+/**
+ * 后端出错时仍返回 HTTP 200，错误码放在信封的 code 中，所以每个请求都要先拆信封。
+ * 下面三个函数是拆包的唯一实现；新的 API 函数请按语义选用其一，不要再手写 code 判断。
+ */
+export interface ApiEnvelope<T> {
+  code: number;
+  message?: string;
+  data?: T | null;
+}
+
+/** code 为 200 且带数据时返回数据，否则抛出后端提示（缺失时用 fallbackMessage）。 */
+export function unwrap<T>(body: ApiEnvelope<T>, fallbackMessage: string): T {
+  if (body.code !== 200 || !body.data)
+    throw new Error(body.message || fallbackMessage);
+  return body.data;
+}
+
+/** code 为 200 即成功；没有数据时返回 fallback（列表传 []，无返回值的操作传 undefined）。 */
+export function unwrapOr<T, F>(
+  body: ApiEnvelope<T>,
+  fallbackMessage: string,
+  fallback: F,
+): T | F {
+  if (body.code !== 200) throw new Error(body.message || fallbackMessage);
+  return body.data ?? fallback;
+}
+
+/** code 为 404 表示"尚未录入"，返回 null；其余同 {@link unwrap}。 */
+export function unwrapOptional<T>(
+  body: ApiEnvelope<T>,
+  fallbackMessage: string,
+): T | null {
+  if (body.code === 404) return null;
+  return unwrap(body, fallbackMessage);
+}
+
 export const searchStocks = async (
   keyword: string,
 ): Promise<StockSearchResult[]> => {
@@ -53,9 +89,7 @@ export const getStockNews = async (stockCode: string): Promise<StockNews> => {
   const { data } = await api.get(
     `/stocks/${encodeURIComponent(stockCode)}/news`,
   );
-  if (data.code !== 200 || !data.data)
-    throw new Error(data.message || "新闻源暂不可用");
-  return data.data;
+  return unwrap<StockNews>(data, "新闻源暂不可用");
 };
 
 export const addToWatchlist = async (stockCode: string): Promise<void> => {
@@ -70,9 +104,7 @@ export const getAnalysisReport = async (
   reportId: string,
 ): Promise<AnalysisReport> => {
   const { data } = await api.get(`/analysis/${encodeURIComponent(reportId)}`);
-  if (data.code !== 200 || !data.data)
-    throw new Error(data.message || "报告加载失败");
-  return data.data;
+  return unwrap<AnalysisReport>(data, "报告加载失败");
 };
 
 export const getAnalysisHistory = async (

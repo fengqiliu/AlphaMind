@@ -1,5 +1,6 @@
 package com.alphamind.investment;
 
+import com.alphamind.model.MarketClock;
 import com.alphamind.fundamental.service.FundamentalDataService;
 import com.alphamind.market.service.MarketDataMapper;
 import com.alphamind.market.service.ResilientMarketDataService;
@@ -12,16 +13,12 @@ import org.springframework.stereotype.Service;
 import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
-import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 
 /** 个人模型独立用例：真实行情 + 明示人工证据 + 确定性决策门，不调用 LLM 或交易接口。 */
 @Service
 public class PersonalModelAnalysisService {
-    /** 复核日期、证据有效期与周线归属都按 A 股交易日历的日期判断，不随服务器时区变化（容器默认 UTC）。 */
-    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
-
     private final PersonalModelCatalog catalog;
     private final PersonalModelEngine engine;
     private final ResilientMarketDataService marketData;
@@ -54,7 +51,7 @@ public class PersonalModelAnalysisService {
         var asset = catalog.asset(code);
         reuseService.validateSource(code, review);
         var market = MarketDataMapper.toDTO(marketData.fetch(code, asset.name()));
-        LocalDate today = LocalDate.now(clock.withZone(MARKET_ZONE));
+        LocalDate today = LocalDate.now(clock.withZone(MarketClock.ZONE));
         var assessment = attachFundamentals(code, engine.evaluate(catalog.definition(), asset, market, review, today), today);
         SignalType signal = assessment.entryCandidate() ? SignalType.BUY : SignalType.HOLD;
         // 价格只触发复核：不继承通用策略的固定目标价、止损价和短线持有天数。

@@ -2,6 +2,7 @@
 
 import { confidenceTitle } from "@/utils/confidenceMetadata";
 import { cn } from "@/utils";
+import { signalLabel } from "@/utils/reportMetadata";
 import type { TradeSignal, ConfidenceInterval } from "@/types";
 import { SignalType } from "@/types";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
@@ -22,7 +23,7 @@ interface AnalysisResultProps {
 
 const signalConfig = {
   [SignalType.BUY]: {
-    label: "买入",
+    label: signalLabel(SignalType.BUY),
     gradient: "from-[var(--bullish)] to-[#00ff88]",
     glow: "var(--bullish-glow)",
     bg: "bg-[var(--bullish-glow)] border-[var(--bullish)]/30",
@@ -30,7 +31,7 @@ const signalConfig = {
     icon: TrendingUp,
   },
   [SignalType.SELL]: {
-    label: "卖出",
+    label: signalLabel(SignalType.SELL),
     gradient: "from-[var(--bearish)] to-[#ff6699]",
     glow: "var(--bearish-glow)",
     bg: "bg-[var(--bearish-glow)] border-[var(--bearish)]/30",
@@ -38,7 +39,7 @@ const signalConfig = {
     icon: TrendingDown,
   },
   [SignalType.HOLD]: {
-    label: "持有",
+    label: signalLabel(SignalType.HOLD),
     gradient: "from-[var(--neutral)] to-[#ffcc00]",
     glow: "var(--neutral-glow)",
     bg: "bg-[var(--neutral-glow)] border-[var(--neutral)]/30",

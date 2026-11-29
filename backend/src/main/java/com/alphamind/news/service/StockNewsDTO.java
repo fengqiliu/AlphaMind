@@ -1,6 +1,5 @@
-package com.alphamind.model.dto;
+package com.alphamind.news.service;
 
-import com.alphamind.news.service.NewsResolution;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

@@ -1,6 +1,5 @@
 /** 导出共用的转义、文件名、标签与下载辅助函数。 */
 import type { AnalysisReport, DebatePosition } from "@/types";
-import { SignalType } from "@/types";
 
 export function escapeHtml(input: string): string {
   return input.replace(/[&<>"']/g, (character) => ({
@@ -14,12 +13,6 @@ export function sanitizeFileName(input: string): string {
     .replace(/\s+/g, "_")
     .replace(/-+/g, "-")
     .trim();
-}
-
-export function signalLabel(signal: SignalType): string {
-  if (signal === SignalType.BUY) return "买入";
-  if (signal === SignalType.SELL) return "卖出";
-  return "持有";
 }
 
 export function debateLabel(position?: DebatePosition): string {

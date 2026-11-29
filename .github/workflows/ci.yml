@@ -1,0 +1,74 @@
+name: CI
+
+# 每次推送都跑：后端单元测试（离线、无 Spring 上下文）+ 前端 lint 与生产构建（类型检查门）。
+# 失败时把编译错误、测试失败转成 GitHub 注解，便于在 PR 的 Checks 页直接定位。
+on:
+  push:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: backend (mvn test)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+          cache: maven
+      - name: mvn test
+        run: |
+          set -o pipefail
+          mvn -B -ntp test 2>&1 | tee ../mvn.log
+      - name: Annotate failures
+        if: failure()
+        run: |
+          # 编译错误：[ERROR] /abs/path/File.java:[line,col] message
+          grep -E '^\[ERROR\] /.*\.java:\[[0-9]+,[0-9]+\]' ../mvn.log | head -50 | \
+            sed -E 's#^\[ERROR\] '"$GITHUB_WORKSPACE"'/([^:]+):\[([0-9]+),([0-9]+)\] (.*)#::error file=\1,line=\2,col=\3::\4#' || true
+          # 测试失败：Surefire 摘要行
+          grep -E '^\[ERROR\] (Tests run:|  [A-Za-z].*(Test|IT)\.)' ../mvn.log | head -50 | sed -E 's#^\[ERROR\] (.*)#::error title=surefire::\1#' || true
+          # 兜底：BUILD FAILURE 之后的原因
+          grep -A3 -E 'BUILD FAILURE|Failed to execute goal' ../mvn.log | head -20 | sed -E 's#^(.*)$#::error title=maven::\1#' || true
+
+  frontend:
+    name: frontend (lint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: lint
+        id: lint
+        run: |
+          status=0
+          npx eslint . -f json -o ../eslint.json || status=$?
+          jq -r --arg ws "$GITHUB_WORKSPACE/" '.[] | .filePath as $f | .messages[] |
+            "::\(if .severity==2 then "error" else "warning" end) file=\($f|ltrimstr($ws)),line=\(.line // 1),col=\(.column // 1)::\(.ruleId // "eslint"): \(.message)"' \
+            ../eslint.json 2>/dev/null | head -100 || true
+          exit $status
+      - name: build (type-check gate)
+        if: ${{ !cancelled() && steps.lint.outcome != 'skipped' }}
+        run: |
+          set -o pipefail
+          npm run build 2>&1 | tee ../build.log
+      - name: Annotate build failure
+        if: failure()
+        run: |
+          [ -f ../build.log ] && grep -B2 -A6 -E 'Type error|Failed to compile|Error:' ../build.log | head -40 | \
+            sed -E 's#^(.*)$#::error title=next-build::\1#' || true

@@ -1,8 +1,6 @@
-package com.alphamind.model.dto;
+package com.alphamind.news.service;
 
 import com.alphamind.news.provider.NewsArticle;
-import com.alphamind.news.service.NewsResolution;
-import com.alphamind.news.service.NewsSnapshot;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;

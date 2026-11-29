@@ -1,5 +1,6 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.model.MarketClock;
 import com.alphamind.config.ConcurrencyConfig;
 import com.alphamind.investment.PersonalModelCatalog;
 import com.alphamind.investment.PersonalTimingCalculator;
@@ -15,7 +16,6 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 
@@ -23,7 +23,6 @@ import java.util.concurrent.CompletableFuture;
 @Slf4j
 @Service
 public class PortfolioService {
-    private static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
 
     private final PortfolioRepository repository;
     private final PersonalModelCatalog catalog;
@@ -65,7 +64,7 @@ public class PortfolioService {
             holdings.add(normalize(holding));
         }
         var entity = new PortfolioEntity(PortfolioEntity.SINGLETON_ID, holdings, input.cash(), input.lowVolatility(),
-                input.peakValue(), OffsetDateTime.now(MARKET_ZONE));
+                input.peakValue(), OffsetDateTime.now(MarketClock.ZONE));
         return repository.save(entity).toProfile();
     }
 
@@ -87,7 +86,7 @@ public class PortfolioService {
         var stored = entity.get().toProfile();
         var profile = withSnapshotPeak(stored);
         var budget = RiskBudgetCalculator.compute(profile, asset.code(), asset.theme(), plannedBuy,
-                quotes(profile.holdings()), OffsetDateTime.now(MARKET_ZONE));
+                quotes(profile.holdings()), OffsetDateTime.now(MarketClock.ZONE));
         // 只有这次计算出的总资产超过手填高点才回写；快照高点只参与计算，不改写用户填的数。
         if (budget.totalValue() != null && stored.peakValue() != null && budget.totalValue() > stored.peakValue()) {
             entity.get().setPeakValue(budget.totalValue());
@@ -99,7 +98,7 @@ public class PortfolioService {
     /** 按当期行情给整个组合估值（拟买入 0）。任一市场定价持仓缺当期行情时 totalValue 为 null。 */
     public RiskBudget valuation(PortfolioProfile profile) {
         return RiskBudgetCalculator.compute(profile, null, null, 0, quotes(profile.holdings()),
-                OffsetDateTime.now(MARKET_ZONE));
+                OffsetDateTime.now(MarketClock.ZONE));
     }
 
     /** 历史高点取手填值与每日快照最大值中较大的一个；两者都没有时保持原样。 */
@@ -118,7 +117,7 @@ public class PortfolioService {
         var profile = get().map(this::withSnapshotPeak);
         if (profile.isEmpty()) return Optional.empty();
         var assets = catalog.definition().assets();
-        LocalDate today = LocalDate.now(MARKET_ZONE);
+        LocalDate today = LocalDate.now(MarketClock.ZONE);
         Map<String, CompletableFuture<PortfolioHealthCalculator.HoldingQuote>> futures = new LinkedHashMap<>();
         Map<String, PortfolioHealthCalculator.ReviewStatus> reviews = new HashMap<>();
         for (Holding holding : profile.get().holdings()) {
@@ -132,7 +131,7 @@ public class PortfolioService {
         Map<String, PortfolioHealthCalculator.HoldingQuote> quotes = new HashMap<>();
         futures.forEach((code, future) -> quotes.put(code, future.join()));
         return Optional.of(PortfolioHealthCalculator.evaluate(profile.get(), assets, quotes, reviews, today,
-                OffsetDateTime.now(MARKET_ZONE)));
+                OffsetDateTime.now(MarketClock.ZONE)));
     }
 
     private Optional<PortfolioHealthCalculator.ReviewStatus> reviewStatus(String code) {

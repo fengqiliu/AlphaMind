@@ -1,4 +1,4 @@
-package com.alphamind.service;
+package com.alphamind.market.service;
 
 import org.springframework.stereotype.Component;
 

@@ -1,5 +1,6 @@
 package com.alphamind.ledger;
 
+import com.alphamind.model.MarketClock;
 import com.alphamind.backtest.Costs;
 import com.alphamind.market.provider.DailyKline;
 import com.alphamind.market.provider.EastmoneyKlineMarketDataProvider;
@@ -24,7 +25,6 @@ public class SignalLedgerService {
 
     public static final int[] HORIZONS = {5, 10, 20};
     public static final int HORIZON_COUNT = 3;
-    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
     static final int MAX_BARS = 1250;
     /** 自然日换算交易日时留的余量（节假日、出场日之后的数据）。 */
     static final int BAR_BUFFER = 40;
@@ -61,7 +61,7 @@ public class SignalLedgerService {
                 .collect(Collectors.groupingBy(SignalOutcomeEntity::getReportId,
                         Collectors.mapping(SignalOutcomeEntity::getHorizonDays, Collectors.toSet())));
 
-        LocalDate today = LocalDate.now(clock.withZone(MARKET_ZONE));
+        LocalDate today = LocalDate.now(clock.withZone(MarketClock.ZONE));
         LocalDate earliest = candidates.stream().map(c -> signalDate(c.createdAt())).min(LocalDate::compareTo).orElse(today);
         List<DailyKline> benchmark = benchmarkBars.apply(barsNeeded(earliest, today)).orElse(List.of());
 
@@ -102,7 +102,7 @@ public class SignalLedgerService {
     }
 
     static LocalDate signalDate(Instant createdAt) {
-        return createdAt.atZone(MARKET_ZONE).toLocalDate();
+        return createdAt.atZone(MarketClock.ZONE).toLocalDate();
     }
 
     private static int barsNeeded(LocalDate from, LocalDate to) {

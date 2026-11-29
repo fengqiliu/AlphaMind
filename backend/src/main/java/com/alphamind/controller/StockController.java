@@ -1,7 +1,7 @@
 package com.alphamind.controller;
 
 import com.alphamind.model.dto.ApiResponse;
-import com.alphamind.model.dto.StockNewsDTO;
+import com.alphamind.news.service.StockNewsDTO;
 import com.alphamind.model.dto.StockSearchResult;
 import com.alphamind.model.dto.WeeklyStockRecommendation;
 import com.alphamind.model.dto.WatchlistItem;

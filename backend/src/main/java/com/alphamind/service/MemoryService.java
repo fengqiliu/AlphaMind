@@ -1,5 +1,6 @@
 package com.alphamind.service;
 
+import com.alphamind.llm.LlmManager;
 import com.alphamind.model.dto.AnalysisReportDTO;
 import com.alphamind.model.dto.ChatMessage;
 import lombok.RequiredArgsConstructor;

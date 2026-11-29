@@ -1,9 +1,10 @@
 package com.alphamind.backtest;
 
+import com.alphamind.model.MarketClock;
 import com.alphamind.market.provider.DailyKline;
 import com.alphamind.market.provider.EastmoneyKlineMarketDataProvider;
-import com.alphamind.service.StockCatalog;
-import com.alphamind.service.StockCatalog.StockMetadata;
+import com.alphamind.market.service.StockCatalog;
+import com.alphamind.market.service.StockCatalog.StockMetadata;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
@@ -12,7 +13,6 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.*;
 import java.util.function.Function;
 
@@ -101,7 +101,7 @@ public final class TechnicalBacktestMain {
 
     public static void main(String[] args) throws IOException {
         boolean refresh = Arrays.asList(args).contains("--refresh");
-        LocalDate today = LocalDate.now(ZoneId.of("Asia/Shanghai"));
+        LocalDate today = LocalDate.now(MarketClock.ZONE);
         Optional<Path> requestedOut = Arrays.stream(args).filter(a -> a.startsWith("--out=")).findFirst()
                 .map(a -> Path.of(a.substring("--out=".length())));
 

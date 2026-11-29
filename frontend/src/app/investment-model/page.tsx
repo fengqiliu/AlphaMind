@@ -3,7 +3,11 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, BookOpen, Loader2, ShieldCheck } from "lucide-react";
-import api from "@/api/client";
+import {
+  analyzePersonalModel,
+  getInvestmentModel,
+  getLatestReviewDraft,
+} from "@/api/investmentModel";
 import { isAxiosError } from "axios";
 import type { AnalysisReport } from "@/types";
 import type {
@@ -50,19 +54,17 @@ export default function InvestmentModelPage() {
   );
   useEffect(() => {
     let cancelled = false;
-    api
-      .get("/investment-model")
-      .then(({ data }) => {
-        if (data.code !== 200 || !data.data) throw new Error("模型加载失败");
+    getInvestmentModel()
+      .then((definition) => {
         if (!cancelled) {
-          setModel(data.data);
+          setModel(definition);
           const requested = new URL(window.location.href).searchParams.get(
             "stock",
           );
           setError(null);
           if (requested) {
-            const supported = data.data.assets.some(
-              (item: { code: string }) => item.code === requested,
+            const supported = definition.assets.some(
+              (item) => item.code === requested,
             );
             setStockCode(supported ? requested : "");
             if (!supported)
@@ -101,15 +103,8 @@ export default function InvestmentModelPage() {
     setDraftLoading(true);
     setDraftMessage(null);
     try {
-      const { data } = await api.get(
-        `/investment-model/reviews/${encodeURIComponent(stockCode)}/latest`,
-      );
+      const loaded = await getLatestReviewDraft(stockCode);
       if (request !== draftRequest.current) return;
-      if (data.code !== 200 || !data.data) {
-        setDraftMessage(data.message || "载入历史复核失败，请稍后重试");
-        return;
-      }
-      const loaded = data.data as PersonalReviewDraft;
       if (loaded.stockCode !== stockCode) {
         setDraftMessage("历史复核与当前标的不匹配，未更改表单");
         return;
@@ -117,9 +112,14 @@ export default function InvestmentModelPage() {
       setDraft(loaded);
       setReview(loaded.review);
       setReport(null);
-    } catch {
-      if (request === draftRequest.current)
-        setDraftMessage("载入历史复核失败，请稍后重试；当前表单已保留");
+    } catch (failure) {
+      if (request !== draftRequest.current) return;
+      // 业务错误显示后端提示；网络错误提示表单未被改动
+      setDraftMessage(
+        isAxiosError(failure) || !(failure instanceof Error)
+          ? "载入历史复核失败，请稍后重试；当前表单已保留"
+          : failure.message,
+      );
     } finally {
       if (request === draftRequest.current) setDraftLoading(false);
     }
@@ -148,14 +148,7 @@ export default function InvestmentModelPage() {
     setError(null);
     setReport(null);
     try {
-      const { data } = await api.post(
-        "/investment-model/analyze",
-        { stockCode, review },
-        { timeout: 150000 },
-      );
-      if (data.code !== 200 || !data.data?.personalModel)
-        throw new Error(data.message || "模型复核失败");
-      setReport(data.data);
+      setReport(await analyzePersonalModel(stockCode, review));
     } catch (failure) {
       if (isAxiosError(failure))
         setError("模型复核请求失败，请检查输入和后端服务后重试");

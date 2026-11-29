@@ -31,3 +31,14 @@ export function formatTime(date: string | Date): string {
     minute: "2-digit",
   });
 }
+
+/** 提醒列表用的短时间：月-日 时:分（不含年份）。 */
+export function formatShortDateTime(date: string | Date): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
