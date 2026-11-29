@@ -1,4 +1,12 @@
 import type { AnalysisReport } from "@/types";
+import { SignalType } from "@/types";
+
+/** 交易信号的中文标签，界面与导出共用。 */
+export function signalLabel(signal: SignalType): string {
+  if (signal === SignalType.BUY) return "买入";
+  if (signal === SignalType.SELL) return "卖出";
+  return "持有";
+}
 
 export function strategyLabel(strategy: AnalysisReport["strategy"]): string {
   switch (strategy?.toLowerCase()) {

@@ -1,7 +1,7 @@
 /** PDF 报告导出（HTML 渲染后转多页 A4）。 */
-import { escapeHtml, signalLabel, debateLabel, getBaseName } from "./shared";
+import { escapeHtml, debateLabel, getBaseName } from "./shared";
 import { confidenceTitle, confidenceValue } from "@/utils/confidenceMetadata";
-import { modeLabel, strategyLabel } from "@/utils/reportMetadata";
+import { modeLabel, signalLabel, strategyLabel } from "@/utils/reportMetadata";
 import { personalModelMarkdown } from "@/utils/personalModelExport";
 import type { AnalysisReport } from "@/types";
 import { SignalType } from "@/types";

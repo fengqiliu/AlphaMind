@@ -2,6 +2,7 @@
 
 import { confidenceTitle } from "@/utils/confidenceMetadata";
 import { cn } from "@/utils";
+import { signalLabel } from "@/utils/reportMetadata";
 import type { Judgment, DebateView } from "@/types";
 import { DebatePosition, SignalType, AgentType } from "@/types";
 import { ConfidenceBar } from "@/components/common/ConfidenceBar";
@@ -46,12 +47,6 @@ const positionConfig = {
     textColor: "text-[var(--neutral)]",
     icon: MinusCircle,
   },
-};
-
-const signalLabels = {
-  [SignalType.BUY]: "买入",
-  [SignalType.SELL]: "卖出",
-  [SignalType.HOLD]: "持有",
 };
 
 const signalConfig = {
@@ -161,7 +156,7 @@ export function DebateResult({
                 signalConfig[judgment.finalSignal.type],
               )}
             >
-              {signalLabels[judgment.finalSignal.type]}
+              {signalLabel(judgment.finalSignal.type)}
             </div>
           </div>
           <div className="text-center p-3 bg-[var(--bg-tertiary)] rounded-xl">

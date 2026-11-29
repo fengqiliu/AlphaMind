@@ -21,7 +21,7 @@ import { getAnalysisHistory, getAnalysisReport } from "@/api/client";
 import type { AnalysisReport } from "@/types";
 import { SignalType } from "@/types";
 import { cn, formatDate } from "@/utils";
-import { modeLabel, strategyLabel } from "@/utils/reportMetadata";
+import { modeLabel, signalLabel, strategyLabel } from "@/utils/reportMetadata";
 import {
   downloadReportJson,
   downloadReportMarkdown,
@@ -30,16 +30,16 @@ import {
 
 const SIGNALS = {
   [SignalType.BUY]: {
-    label: "买入",
+    label: signalLabel(SignalType.BUY),
     style: "signal-bullish",
     icon: ArrowUpRight,
   },
   [SignalType.SELL]: {
-    label: "卖出",
+    label: signalLabel(SignalType.SELL),
     style: "signal-bearish",
     icon: ArrowDownRight,
   },
-  [SignalType.HOLD]: { label: "持有", style: "signal-neutral", icon: Minus },
+  [SignalType.HOLD]: { label: signalLabel(SignalType.HOLD), style: "signal-neutral", icon: Minus },
 };
 
 export default function HistoryPage() {

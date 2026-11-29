@@ -1,7 +1,7 @@
 /** JSON 与 Markdown 报告导出。 */
-import { signalLabel, debateLabel, getBaseName, triggerDownload } from "./shared";
+import { debateLabel, getBaseName, triggerDownload } from "./shared";
 import { confidenceTitle, confidenceValue } from "@/utils/confidenceMetadata";
-import { modeLabel, strategyLabel } from "@/utils/reportMetadata";
+import { modeLabel, signalLabel, strategyLabel } from "@/utils/reportMetadata";
 import { personalModelMarkdown } from "@/utils/personalModelExport";
 import type { AnalysisReport } from "@/types";
 
