@@ -7,6 +7,7 @@ import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -64,6 +65,17 @@ class ArchitectureRulesTest {
     @Test
     void useCaseLayerHasNoNewDependents() {
         assertOnlyDependents("service", Set.of("controller", "investment", "portfolio"));
+    }
+
+    @Test
+    void marketTimeZoneIsDefinedOnce() {
+        List<String> offenders = new ArrayList<>();
+        sources().forEach(file -> {
+            if (file.endsWith(Path.of("model", "MarketClock.java"))) return;
+            if (read(file).contains("\"Asia/Shanghai\"")) offenders.add(MAIN.relativize(file).toString());
+        });
+        assertTrue(offenders.isEmpty(),
+                "市场时区只能在 model/MarketClock 中定义，请改用 MarketClock.ZONE / MarketClock.ZONE_ID: " + offenders);
     }
 
     @Test

@@ -1,5 +1,6 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.model.MarketClock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ public class PortfolioHealthJob {
         this.service = service;
     }
 
-    @Scheduled(cron = "${alphamind.health.cron:0 40 15 * * MON-FRI}", zone = "Asia/Shanghai")
+    @Scheduled(cron = "${alphamind.health.cron:0 40 15 * * MON-FRI}", zone = MarketClock.ZONE_ID)
     public void scheduled() {
         runOnce().ifPresent(summary -> {
             if (summary.outcome() == PortfolioHealthAlertService.Outcome.CHECKED) {

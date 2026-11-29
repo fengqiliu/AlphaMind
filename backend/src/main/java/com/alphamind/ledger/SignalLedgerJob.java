@@ -1,5 +1,6 @@
 package com.alphamind.ledger;
 
+import com.alphamind.model.MarketClock;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -22,7 +23,7 @@ public class SignalLedgerJob {
         this.ledger = ledger;
     }
 
-    @Scheduled(cron = "${alphamind.ledger.cron:0 10 16 * * MON-FRI}", zone = "Asia/Shanghai")
+    @Scheduled(cron = "${alphamind.ledger.cron:0 10 16 * * MON-FRI}", zone = MarketClock.ZONE_ID)
     public void scheduled() {
         runOnce().ifPresent(summary -> log.info("信号账本补算完成: 写入 {} 条，未到期 {} 条，取数失败股票 {}",
                 summary.written(), summary.pending(), summary.failedStocks()));

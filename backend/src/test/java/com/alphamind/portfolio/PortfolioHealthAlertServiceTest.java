@@ -1,5 +1,6 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.model.MarketClock;
 import com.alphamind.portfolio.PortfolioHealth.Finding;
 import com.alphamind.portfolio.PortfolioHealth.Kind;
 import org.junit.jupiter.api.BeforeEach;
@@ -52,7 +53,7 @@ class PortfolioHealthAlertServiceTest {
         }).when(states).deleteAllById(anyIterable());
         when(alerts.save(any())).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         service = new PortfolioHealthAlertService(portfolio, alerts, states,
-                Clock.fixed(Instant.parse("2026-11-20T07:40:00Z"), PortfolioHealthAlertService.MARKET_ZONE));
+                Clock.fixed(Instant.parse("2026-11-20T07:40:00Z"), MarketClock.ZONE));
     }
 
     private List<String> run(PortfolioHealth... rounds) {
