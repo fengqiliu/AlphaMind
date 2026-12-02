@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { BellRing, Check, Loader2, RefreshCw } from "lucide-react";
 import { Button } from "@/components/common/Button";
+import { formatMonthDayTime } from "@/utils";
 import {
   acknowledgePriceAlert,
   checkPriceAlerts,
@@ -21,14 +22,6 @@ const ZONE_LABELS: Record<string, string> = {
 };
 
 const zoneLabel = (zone: string) => ZONE_LABELS[zone] ?? zone;
-
-const formatTime = (value: string) =>
-  new Date(value).toLocaleString("zh-CN", {
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
 
 /** 未读价格提醒：价格进入更深档位时由后端定时检查生成，只提示去复核。 */
 export function PriceAlertPanel({
@@ -144,7 +137,7 @@ export function PriceAlertPanel({
                   {zoneLabel(alert.fromZone)} → <span className="font-medium text-[var(--accent)]">{zoneLabel(alert.toZone)}</span>
                   <span className="ml-2 font-mono">{alert.price.toFixed(alert.price < 10 ? 3 : 2)}</span>
                   <span className="ml-2 text-[var(--text-muted)]">
-                    {formatTime(alert.triggeredAt)} · v{alert.modelVersion}
+                    {formatMonthDayTime(alert.triggeredAt)} · v{alert.modelVersion}
                   </span>
                 </p>
               </div>

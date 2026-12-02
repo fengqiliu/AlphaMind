@@ -24,6 +24,17 @@ export function formatDate(date: string | Date): string {
   });
 }
 
+/** 提醒列表用的“月-日 时:分”，如 11/20 15:40。 */
+export function formatMonthDayTime(date: string | Date): string {
+  const d = typeof date === "string" ? new Date(date) : date;
+  return d.toLocaleString("zh-CN", {
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 export function formatTime(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return d.toLocaleTimeString("zh-CN", {
