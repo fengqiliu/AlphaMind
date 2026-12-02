@@ -48,9 +48,9 @@ public class NewsArchiveJob {
     /** cron 为 "-" 时 Spring 不会调度该方法。 */
     @Scheduled(cron = "${alphamind.archive.cron:-}", zone = MarketTime.ZONE_ID)
     public void scheduled() {
-        Summary summary = runOnce();
-        log.info("新闻存档任务完成: 访问 {} 只，取得新闻 {} 只，失败 {} 只",
-                summary.visited(), summary.withNews(), summary.failed());
+        // 跳过或整轮失败时 SingleFlight 已记日志，这里只记真正跑完的一轮。
+        flight.run(this::archiveAll).ifPresent(summary -> log.info("新闻存档任务完成: 访问 {} 只，取得新闻 {} 只，失败 {} 只",
+                summary.visited(), summary.withNews(), summary.failed()));
     }
 
     /** 跑一轮；上一轮尚未结束或出错时返回空汇总。 */
