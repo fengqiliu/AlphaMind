@@ -1,5 +1,6 @@
 package com.alphamind.investment.alert;
 
+import com.alphamind.time.MarketTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
@@ -21,7 +22,7 @@ public class PriceAlertJob {
         this.service = service;
     }
 
-    @Scheduled(cron = "${alphamind.alerts.cron:0 */15 9-15 * * MON-FRI}", zone = "Asia/Shanghai")
+    @Scheduled(cron = "${alphamind.alerts.cron:0 */15 9-15 * * MON-FRI}", zone = MarketTime.ZONE_ID)
     public void scheduled() {
         runOnce().ifPresent(summary -> {
             if (summary.created() > 0 || !summary.failed().isEmpty() || !summary.skippedStale().isEmpty()) {

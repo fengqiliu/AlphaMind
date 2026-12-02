@@ -1,5 +1,6 @@
 package com.alphamind.service;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.market.service.QuoteResolution;
 import com.alphamind.market.service.StockQuoteService;
 import com.alphamind.model.dto.StockSearchResult;
@@ -126,7 +127,7 @@ public class StockService {
                         Collectors.averagingDouble(PricedStock::price)
                 ));
 
-        String weekLabel = buildWeekLabel(LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")));
+        String weekLabel = buildWeekLabel(MarketTime.today());
         List<WeeklyStockRecommendation> ranked = priced.stream()
                 .map(stock -> buildWeeklyRecommendation(stock, minPrice, maxPrice, industryAveragePrice, weekLabel))
                 .sorted(Comparator.comparing(WeeklyStockRecommendation::getCompositeScore).reversed())

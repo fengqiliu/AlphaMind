@@ -1,5 +1,6 @@
 package com.alphamind.model.dto;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.fundamental.provider.FinancialMetrics;
 import com.alphamind.fundamental.provider.ValuationMetrics;
 import com.alphamind.fundamental.service.FundamentalObservations;
@@ -10,7 +11,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.List;
 
 /**
@@ -23,7 +23,6 @@ import java.util.List;
 @AllArgsConstructor
 public class FundamentalsDTO {
 
-    private static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
 
     private String stockCode;
     private String source;
@@ -40,7 +39,7 @@ public class FundamentalsDTO {
 
     public static FundamentalsDTO from(String stockCode, FundamentalResolution resolution, LocalDate today) {
         var snapshot = resolution.snapshot();
-        LocalDate retrievedOn = snapshot.retrievedAt() == null ? today : snapshot.retrievedAt().atZone(MARKET_ZONE).toLocalDate();
+        LocalDate retrievedOn = snapshot.retrievedAt() == null ? today : snapshot.retrievedAt().atZone(MarketTime.ZONE).toLocalDate();
         return FundamentalsDTO.builder()
                 .stockCode(stockCode)
                 .source(snapshot.sourceName())

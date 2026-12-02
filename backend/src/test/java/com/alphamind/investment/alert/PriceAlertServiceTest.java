@@ -1,5 +1,6 @@
 package com.alphamind.investment.alert;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.investment.PersonalModelCatalog;
 import com.alphamind.investment.PersonalModelDefinition;
 import com.alphamind.investment.PriceZonesTest;
@@ -40,7 +41,7 @@ class PriceAlertServiceTest {
         });
         when(alerts.save(any())).thenAnswer(inv -> { saved.add(inv.getArgument(0)); return inv.getArgument(0); });
         service = new PriceAlertService(catalog, market, alerts, states,
-                Clock.fixed(Instant.parse("2026-11-05T02:00:00Z"), PriceAlertService.MARKET_ZONE));
+                Clock.fixed(Instant.parse("2026-11-05T02:00:00Z"), MarketTime.ZONE));
     }
 
     private void price(double current, MarketDataResolution.Status status) {

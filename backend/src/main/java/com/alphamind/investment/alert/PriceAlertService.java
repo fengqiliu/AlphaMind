@@ -1,5 +1,6 @@
 package com.alphamind.investment.alert;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.investment.PersonalModelCatalog;
 import com.alphamind.investment.PersonalModelDefinition;
 import com.alphamind.investment.PriceZones;
@@ -12,7 +13,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -28,7 +28,6 @@ import java.util.Optional;
 @Slf4j
 @Service
 public class PriceAlertService {
-    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
 
     private final PersonalModelCatalog catalog;
     private final StockQuoteService quotes;
@@ -39,7 +38,7 @@ public class PriceAlertService {
     @Autowired
     public PriceAlertService(PersonalModelCatalog catalog, StockQuoteService quotes,
                              PriceAlertRepository alerts, PriceAlertStateRepository states) {
-        this(catalog, quotes, alerts, states, Clock.system(MARKET_ZONE));
+        this(catalog, quotes, alerts, states, Clock.system(MarketTime.ZONE));
     }
 
     PriceAlertService(PersonalModelCatalog catalog, StockQuoteService quotes,
@@ -114,7 +113,7 @@ public class PriceAlertService {
             alert = Optional.of(alerts.save(PriceAlertEntity.builder()
                     .stockCode(asset.code()).stockName(asset.name())
                     .fromZone(fromZone).toZone(zone.name()).price(price)
-                    .quotedAt(quote.quotedAt() == null ? null : quote.quotedAt().atZone(MARKET_ZONE).toOffsetDateTime())
+                    .quotedAt(quote.quotedAt() == null ? null : quote.quotedAt().atZone(MarketTime.ZONE).toOffsetDateTime())
                     .modelVersion(model.version()).triggeredAt(now)
                     .build()));
             log.info("价格提醒: {} {} {} → {}，价格 {}", asset.code(), asset.name(), fromZone, zone.name(), price);

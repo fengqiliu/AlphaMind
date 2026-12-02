@@ -1,5 +1,6 @@
 package com.alphamind.investment;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.model.dto.AnalysisReportDTO;
 import com.alphamind.service.AnalysisHistoryService;
 import lombok.RequiredArgsConstructor;
@@ -49,7 +50,7 @@ public class PersonalReviewReuseService {
                 });
             }
             draft.setSpecialChecks(checks);
-            LocalDate today = LocalDate.now(PersonalModelAnalysisService.MARKET_ZONE);
+            LocalDate today = MarketTime.today();
             boolean expired = source.getReviewedAt() == null || source.getReviewedAt().isAfter(today)
                     || source.getValidUntil() == null || source.getValidUntil().isBefore(today)
                     || source.getValidUntil().isBefore(source.getReviewedAt());

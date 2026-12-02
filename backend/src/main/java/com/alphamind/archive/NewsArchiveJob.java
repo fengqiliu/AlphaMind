@@ -1,5 +1,6 @@
 package com.alphamind.archive;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.news.service.StockNewsService;
 import com.alphamind.service.StockCatalog;
 import com.alphamind.service.StockCatalog.StockMetadata;
@@ -45,7 +46,7 @@ public class NewsArchiveJob {
     }
 
     /** cron 为 "-" 时 Spring 不会调度该方法。 */
-    @Scheduled(cron = "${alphamind.archive.cron:-}", zone = "Asia/Shanghai")
+    @Scheduled(cron = "${alphamind.archive.cron:-}", zone = MarketTime.ZONE_ID)
     public void scheduled() {
         Summary summary = runOnce();
         log.info("新闻存档任务完成: 访问 {} 只，取得新闻 {} 只，失败 {} 只",

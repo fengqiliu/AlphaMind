@@ -1,12 +1,12 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.time.MarketTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.Clock;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.*;
 
 /**
@@ -18,7 +18,6 @@ import java.util.*;
 @Slf4j
 @Service
 public class PortfolioHealthAlertService {
-    static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
     /** 依赖组合总资产的检查项；总资产不可信（有持仓缺行情）的那一轮它们都未执行。 */
     static final Set<PortfolioHealth.Kind> PORTFOLIO_LEVEL = EnumSet.of(PortfolioHealth.Kind.POSITION_LIMIT,
             PortfolioHealth.Kind.THEME_LIMIT, PortfolioHealth.Kind.CASH_FLOOR, PortfolioHealth.Kind.DRAWDOWN);
@@ -38,7 +37,7 @@ public class PortfolioHealthAlertService {
     @Autowired
     public PortfolioHealthAlertService(PortfolioService portfolio, PortfolioHealthAlertRepository alerts,
                                        PortfolioHealthStateRepository states) {
-        this(portfolio, alerts, states, Clock.system(MARKET_ZONE));
+        this(portfolio, alerts, states, Clock.system(MarketTime.ZONE));
     }
 
     PortfolioHealthAlertService(PortfolioService portfolio, PortfolioHealthAlertRepository alerts,

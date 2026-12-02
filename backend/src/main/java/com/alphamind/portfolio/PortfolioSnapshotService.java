@@ -1,11 +1,11 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.time.MarketTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
-import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -16,7 +16,6 @@ import java.util.List;
 @Slf4j
 @Service
 public class PortfolioSnapshotService {
-    private static final ZoneId MARKET_ZONE = ZoneId.of("Asia/Shanghai");
 
     /** 曲线上的一个点。drawdownPct 是相对此前最高快照的回撤百分比。 */
     public record Point(LocalDate date, double totalValue, double cashRatioPct, int holdingsCount, double drawdownPct) {}
@@ -36,7 +35,7 @@ public class PortfolioSnapshotService {
 
     /** 记录今天的快照；同一天重复调用只覆盖当天一行。 */
     public Result record() {
-        LocalDate today = LocalDate.now(MARKET_ZONE);
+        LocalDate today = MarketTime.today();
         var profile = portfolio.get();
         if (profile.isEmpty()) return new Result(Outcome.NO_PORTFOLIO, today, null, List.of());
         var valuation = portfolio.valuation(profile.get());
@@ -44,13 +43,13 @@ public class PortfolioSnapshotService {
         if (total == null) return new Result(Outcome.INCOMPLETE, today, null, valuation.problems());
         double liquid = profile.get().cash() + profile.get().lowVolatility();
         repository.save(new PortfolioSnapshotEntity(today, total, ratio(liquid, total),
-                profile.get().holdings().size(), OffsetDateTime.now(MARKET_ZONE)));
+                profile.get().holdings().size(), OffsetDateTime.now(MarketTime.ZONE)));
         return new Result(Outcome.RECORDED, today, total, List.of());
     }
 
     /** 最近 days 天的快照，按日期升序；回撤按全部历史快照的滚动最高值计算，不受窗口截断影响。 */
     public List<Point> history(int days) {
-        return toPoints(repository.findAllByOrderBySnapshotDateAsc(), LocalDate.now(MARKET_ZONE).minusDays(days));
+        return toPoints(repository.findAllByOrderBySnapshotDateAsc(), MarketTime.today().minusDays(days));
     }
 
     static List<Point> toPoints(List<PortfolioSnapshotEntity> ascending, LocalDate from) {

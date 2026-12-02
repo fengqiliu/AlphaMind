@@ -1,5 +1,6 @@
 package com.alphamind.controller;
 
+import com.alphamind.time.MarketTime;
 import com.alphamind.fundamental.service.FundamentalDataService;
 import com.alphamind.investment.*;
 import com.alphamind.model.dto.AnalysisReportDTO;
@@ -45,7 +46,7 @@ public class PersonalInvestmentModelController {
         try { catalog.asset(stockCode); }
         catch (IllegalArgumentException failure) { return ApiResponse.error(400, failure.getMessage()); }
         return fundamentalData.fundamentals(stockCode)
-                .map(resolution -> ApiResponse.success(FundamentalsDTO.from(stockCode, resolution, LocalDate.now(java.time.ZoneId.of("Asia/Shanghai")))))
+                .map(resolution -> ApiResponse.success(FundamentalsDTO.from(stockCode, resolution, MarketTime.today())))
                 .orElseGet(() -> ApiResponse.error(503, "财报/估值数据暂不可用（数据源失败或该证券无财报），请手工填写证据"));
     }
 
