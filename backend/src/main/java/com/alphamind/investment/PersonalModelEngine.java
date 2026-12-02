@@ -72,23 +72,23 @@ public class PersonalModelEngine {
         if (!freshMarket) missing.add("未降级为过期缓存的行情");
         if (timing.weeklyRsi14() == null) notes.add("周线长度不足时周 RSI 留空；周线结论必须由当期人工证据确认。");
         if (timing.dailyRsi14() != null && timing.dailyRsi14() < 25) notes.add("RSI14 极端超卖：先排查业绩、信用与行业风险，暂缓升级。");
-        if (timing.dailyRsi14() != null && timing.dailyRsi14() > 70) notes.add("RSI14 过热：不追价，复核估值与减速条件。");
+        if (timing.dailyRsi14() != null && timing.dailyRsi14() > RiskLimits.OVERHEATED_RSI) notes.add("RSI14 过热：不追价，复核估值与减速条件。");
         if (!calm && timing.atr20() != null) notes.add("当日真实波幅超过 2×ATR20 或 ATR 不可用，等待信息确认。");
         gates.add(gate("TIMING", "Gate 4 RSI / ATR 择时", timingPass ? "PASS" : "PENDING", "RSI14 25–45 区间、当期周线人工确认、波幅不超过 2×ATR20；技术不证明价值"));
 
         blockBefore = blocks.size();
         boolean risk = checked(review.getNoLeverage(), "默认不使用杠杆", missing, blocks);
-        double limit = asset.category().equals("成长科技") ? 3 : 5;
-        if (asset.category().equals("黄金矿股ETF")) {
+        double limit = RiskLimits.positionLimit(asset);
+        if (RiskLimits.isGoldMinerEtf(asset)) {
             risk &= checked(specifics.get("goldExposure"), "已合并全部黄金相关敞口并确认可承受", missing, blocks);
             if (review.getGoldPositionLimitPct() == null) { missing.add("黄金矿股 ETF 的人工仓位上限"); risk = false; }
             else limit = review.getGoldPositionLimitPct();
         }
         risk &= ceiling(review.getProjectedPositionPct(), limit, "交易后单标的权重", missing, blocks);
-        risk &= ceiling(review.getProjectedThemePct(), 20, "合并产业链/主题权重", missing, blocks);
-        risk &= ceiling(review.getPortfolioDrawdownPct(), 20, "当前组合回撤", missing, blocks);
+        risk &= ceiling(review.getProjectedThemePct(), RiskLimits.THEME_PCT, "合并产业链/主题权重", missing, blocks);
+        risk &= ceiling(review.getPortfolioDrawdownPct(), RiskLimits.DRAWDOWN_PCT, "当前组合回撤", missing, blocks);
         if (review.getCashAfterTradePct() == null) { missing.add("交易后现金/低波动比例"); risk = false; }
-        else if (!Double.isFinite(review.getCashAfterTradePct()) || review.getCashAfterTradePct() < 15 || review.getCashAfterTradePct() > 100) {
+        else if (!Double.isFinite(review.getCashAfterTradePct()) || review.getCashAfterTradePct() < RiskLimits.CASH_FLOOR_PCT || review.getCashAfterTradePct() > 100) {
             blocks.add("交易后现金/低波动比例低于 15% 或数据无效"); risk = false;
         }
         if (review.getProjectedPositionPct() != null && review.getProjectedThemePct() != null

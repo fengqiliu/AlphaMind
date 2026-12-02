@@ -1,21 +1,20 @@
 package com.alphamind.portfolio;
 
 import com.alphamind.investment.PersonalModelDefinition;
+import com.alphamind.investment.RiskLimits;
 
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.*;
 
 /**
- * 持仓体检的纯计算。阈值全部取自个人模型已有参数：单标的控制线（成长科技 3%、其余 5%）、主题 20%、
+ * 持仓体检的纯计算。阈值全部来自 {@link RiskLimits}（与复核引擎同一来源）：单标的控制线（成长科技 3%、其余 5%）、主题 20%、
  * 现金底线 15%、组合回撤 20%、RSI14 > 70 过热；不引入模型之外的卖出规则。
  *
  * <p>任一按市价估值的持仓缺当期行情时，不做权重/现金/回撤检查（总资产不可信），但该持仓之外的
  * 过热与证据检查照常进行。
  */
 public final class PortfolioHealthCalculator {
-    static final double THEME_LIMIT = 20, CASH_FLOOR = 15, DRAWDOWN_LIMIT = 20, OVERHEATED_RSI = 70;
-    static final String GOLD_ETF = "黄金矿股ETF";
     /** 证据有效期剩余不超过这么多天时提前提示；到期当天证据仍有效（与 PersonalModelEngine 同一边界）。 */
     static final int EXPIRING_DAYS = 7;
 
@@ -29,10 +28,6 @@ public final class PortfolioHealthCalculator {
 
     /** 最近一次有来源复核的证据有效期；从未复核时不在映射中。 */
     public record ReviewStatus(LocalDate validUntil) {}
-
-    static double positionLimit(PersonalModelDefinition.Asset asset) {
-        return asset != null && asset.category().equals("成长科技") ? 3 : 5;
-    }
 
     public static PortfolioHealth evaluate(PortfolioProfile profile, List<PersonalModelDefinition.Asset> assets,
                                            Map<String, HoldingQuote> quotes, Map<String, ReviewStatus> reviews,
@@ -57,9 +52,9 @@ public final class PortfolioHealthCalculator {
                     complete = false;
                 } else {
                     values.add(Map.entry(holding, holding.shares() * quote.price()));
-                    if (asset != null && quote.rsi14() != null && quote.rsi14() > OVERHEATED_RSI) {
+                    if (asset != null && quote.rsi14() != null && quote.rsi14() > RiskLimits.OVERHEATED_RSI) {
                         findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.OVERHEATED, holding.stockCode(), holding.name(),
-                                "日 RSI14 " + quote.rsi14() + " 过热：不追价，复核估值与减速条件", quote.rsi14(), OVERHEATED_RSI));
+                                "日 RSI14 " + quote.rsi14() + " 过热：不追价，复核估值与减速条件", quote.rsi14(), RiskLimits.OVERHEATED_RSI));
                     }
                 }
             } else {
@@ -80,23 +75,23 @@ public final class PortfolioHealthCalculator {
             double value = entry.getValue();
             if (modelThemes.contains(holding.theme())) themes.merge(holding.theme(), value, Double::sum);
             var asset = holding.stockCode() == null ? null : model.get(holding.stockCode());
-            if (!holding.pricedByMarket() || (asset != null && asset.category().equals(GOLD_ETF))) continue;
-            double pct = pct(value, total), limit = positionLimit(asset);
+            if (!holding.pricedByMarket() || RiskLimits.isGoldMinerEtf(asset)) continue;
+            double pct = pct(value, total), limit = RiskLimits.positionLimit(asset);
             if (pct > limit) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.POSITION_LIMIT, holding.stockCode(),
                     holding.name(), "单标的权重 " + pct + "% 超过控制线 " + limit + "%：复核是否需要再平衡", pct, limit));
         }
         themes.forEach((theme, value) -> {
             double pct = pct(value, total);
-            if (pct > THEME_LIMIT) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.THEME_LIMIT, null, theme,
-                    theme + "合计 " + pct + "% 超过 " + THEME_LIMIT + "%：合并敞口偏高", pct, THEME_LIMIT));
+            if (pct > RiskLimits.THEME_PCT) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.THEME_LIMIT, null, theme,
+                    theme + "合计 " + pct + "% 超过 " + RiskLimits.THEME_PCT + "%：合并敞口偏高", pct, RiskLimits.THEME_PCT));
         });
         double cashPct = pct(liquid, total);
-        if (cashPct < CASH_FLOOR) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.CASH_FLOOR, null, "现金及低波动",
-                "现金及低波动比例 " + cashPct + "% 低于底线 " + CASH_FLOOR + "%", cashPct, CASH_FLOOR));
+        if (cashPct < RiskLimits.CASH_FLOOR_PCT) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.CASH_FLOOR, null, "现金及低波动",
+                "现金及低波动比例 " + cashPct + "% 低于底线 " + RiskLimits.CASH_FLOOR_PCT + "%", cashPct, RiskLimits.CASH_FLOOR_PCT));
         if (profile.peakValue() != null && profile.peakValue() > 0) {
             double peak = Math.max(profile.peakValue(), total), drawdown = pct(peak - total, peak);
-            if (drawdown > DRAWDOWN_LIMIT) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.DRAWDOWN, null, "组合",
-                    "组合回撤 " + drawdown + "% 超过 " + DRAWDOWN_LIMIT + "%：复核风险预算", drawdown, DRAWDOWN_LIMIT));
+            if (drawdown > RiskLimits.DRAWDOWN_PCT) findings.add(new PortfolioHealth.Finding(PortfolioHealth.Kind.DRAWDOWN, null, "组合",
+                    "组合回撤 " + drawdown + "% 超过 " + RiskLimits.DRAWDOWN_PCT + "%：复核风险预算", drawdown, RiskLimits.DRAWDOWN_PCT));
         }
         return new PortfolioHealth(Math.round(total * 100) / 100.0, List.copyOf(findings), List.copyOf(unavailable), List.copyOf(unavailableCodes), now);
     }
