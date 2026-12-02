@@ -3,6 +3,7 @@ package com.alphamind.archive;
 import com.alphamind.model.dto.MarketDataDTO;
 import com.alphamind.model.dto.SentimentDataDTO;
 import com.alphamind.news.provider.NewsArticle;
+import com.alphamind.agent.SentimentArchiver;
 import com.alphamind.news.service.NewsArchiver;
 import com.alphamind.news.service.NewsSnapshot;
 import lombok.extern.slf4j.Slf4j;
@@ -18,7 +19,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
-public class ArchiveService implements NewsArchiver {
+public class ArchiveService implements NewsArchiver, SentimentArchiver {
 
     /** 舆情评分口径版本；评分规则改变时同步修改，回测据此区分新旧分数。 */
     public static final String SENTIMENT_METHOD = "SENTIMENT_V2_HEADLINES";
@@ -71,6 +72,7 @@ public class ArchiveService implements NewsArchiver {
     }
 
     /** 存档一次舆情计算的输入与结果。 */
+    @Override
     public void archiveSentiment(String stockCode, MarketDataDTO market, SentimentDataDTO sentiment) {
         if (stockCode == null || sentiment == null) {
             return;

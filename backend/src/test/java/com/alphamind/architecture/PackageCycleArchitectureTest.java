@@ -18,7 +18,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 class PackageCycleArchitectureTest {
     private static final Set<Set<String>> KNOWN_CYCLES = Set.of(
             Set.of("config", "model", "news"),
-            Set.of("agent", "archive", "service"),
+            Set.of("agent", "service"),
             Set.of("investment", "portfolio"));
 
     private static final Pattern IMPORT = Pattern.compile("^import (?:static )?com\\.alphamind\\.([a-z]+)\\.");

@@ -1,6 +1,5 @@
 package com.alphamind.agent;
 
-import com.alphamind.archive.ArchiveService;
 import com.alphamind.model.dto.*;
 import com.alphamind.model.enums.AgentType;
 import com.alphamind.news.service.HeadlineSentimentScorer;
@@ -31,7 +30,7 @@ public class SentimentAgent extends BaseAgent {
     public static final String NEWS_PREFETCH = "newsPrefetch";
 
     private final StockNewsService stockNewsService;
-    private final ArchiveService archive;
+    private final SentimentArchiver archive;
 
     public SentimentAgent(StockNewsService stockNewsService) {
         this(stockNewsService, null);
@@ -39,7 +38,7 @@ public class SentimentAgent extends BaseAgent {
 
     /** {@code archive} 可为空（测试）；有值时每次舆情计算都会旁路存档输入与结果。 */
     @org.springframework.beans.factory.annotation.Autowired
-    public SentimentAgent(StockNewsService stockNewsService, ArchiveService archive) {
+    public SentimentAgent(StockNewsService stockNewsService, SentimentArchiver archive) {
         super(AgentType.SENTIMENT);
         this.stockNewsService = stockNewsService;
         this.archive = archive;
