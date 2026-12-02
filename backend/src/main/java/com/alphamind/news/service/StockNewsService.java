@@ -3,7 +3,6 @@ package com.alphamind.news.service;
 import com.alphamind.news.provider.EastmoneyNewsProvider;
 import com.alphamind.news.provider.NewsArticle;
 import lombok.extern.slf4j.Slf4j;
-import com.alphamind.archive.ArchiveService;
 import com.alphamind.config.ConcurrencyConfig;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -38,7 +37,7 @@ public class StockNewsService {
     static final int BODY_CANDIDATE_FACTOR = 2;
 
     private final Executor executor;
-    private final ArchiveService archive;
+    private final NewsArchiver archive;
     private final Map<String, CachedBody> bodyCache = new ConcurrentHashMap<>();
 
     public StockNewsService(EastmoneyNewsProvider newsProvider, NewsCacheService cacheService) {
@@ -47,7 +46,7 @@ public class StockNewsService {
 
     @Autowired
     public StockNewsService(EastmoneyNewsProvider newsProvider, NewsCacheService cacheService,
-                            ConcurrencyConfig.IoExecutor io, ArchiveService archive) {
+                            ConcurrencyConfig.IoExecutor io, NewsArchiver archive) {
         this(newsProvider, cacheService, io.executor(), archive);
     }
 
@@ -57,7 +56,7 @@ public class StockNewsService {
 
     /** {@code archive} 可为空（测试）；有值时每次真实抓到新闻都会旁路存档。 */
     public StockNewsService(EastmoneyNewsProvider newsProvider, NewsCacheService cacheService, Executor executor,
-                            ArchiveService archive) {
+                            NewsArchiver archive) {
         this.newsProvider = newsProvider;
         this.cacheService = cacheService;
         this.executor = executor;

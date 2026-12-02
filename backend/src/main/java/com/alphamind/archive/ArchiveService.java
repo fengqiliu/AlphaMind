@@ -3,6 +3,7 @@ package com.alphamind.archive;
 import com.alphamind.model.dto.MarketDataDTO;
 import com.alphamind.model.dto.SentimentDataDTO;
 import com.alphamind.news.provider.NewsArticle;
+import com.alphamind.news.service.NewsArchiver;
 import com.alphamind.news.service.NewsSnapshot;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -17,7 +18,7 @@ import java.util.List;
  */
 @Slf4j
 @Service
-public class ArchiveService {
+public class ArchiveService implements NewsArchiver {
 
     /** 舆情评分口径版本；评分规则改变时同步修改，回测据此区分新旧分数。 */
     public static final String SENTIMENT_METHOD = "SENTIMENT_V2_HEADLINES";
@@ -34,6 +35,7 @@ public class ArchiveService {
      * 存档快照中尚未存过的新闻，抓取时间取快照的真实抓取时刻（过期缓存重放不会伪造成“刚抓到”）。
      * 返回新写入的条数。
      */
+    @Override
     public int archiveNews(NewsSnapshot snapshot) {
         if (snapshot == null || snapshot.articles() == null || snapshot.articles().isEmpty()) {
             return 0;
