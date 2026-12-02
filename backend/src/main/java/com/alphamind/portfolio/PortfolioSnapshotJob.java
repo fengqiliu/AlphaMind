@@ -1,12 +1,12 @@
 package com.alphamind.portfolio;
 
+import com.alphamind.config.SingleFlight;
 import com.alphamind.time.MarketTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 工作日收盘后记录一次组合快照。默认 15:30（上海时区），可用 ALPHAMIND_SNAPSHOT_CRON 修改，设为 "-" 关闭。
@@ -16,7 +16,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Component
 public class PortfolioSnapshotJob {
     private final PortfolioSnapshotService service;
-    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final SingleFlight flight = new SingleFlight("组合快照记录");
 
     public PortfolioSnapshotJob(PortfolioSnapshotService service) {
         this.service = service;
@@ -35,17 +35,6 @@ public class PortfolioSnapshotJob {
 
     /** 跑一轮；上一轮未结束或出错时返回 empty。 */
     public Optional<PortfolioSnapshotService.Result> runOnce() {
-        if (!running.compareAndSet(false, true)) {
-            log.warn("组合快照仍在运行，跳过本次触发");
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(service.record());
-        } catch (RuntimeException e) {
-            log.error("组合快照记录失败", e);
-            return Optional.empty();
-        } finally {
-            running.set(false);
-        }
+        return flight.run(service::record);
     }
 }

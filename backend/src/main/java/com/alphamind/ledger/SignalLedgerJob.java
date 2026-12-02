@@ -1,12 +1,12 @@
 package com.alphamind.ledger;
 
+import com.alphamind.config.SingleFlight;
 import com.alphamind.time.MarketTime;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
 import java.util.Optional;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * 每个交易日收盘后补算已到期的信号结果。默认开启，可用 ALPHAMIND_LEDGER_CRON 修改，设为 "-" 关闭。
@@ -17,7 +17,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class SignalLedgerJob {
 
     private final SignalLedgerService ledger;
-    private final AtomicBoolean running = new AtomicBoolean(false);
+    private final SingleFlight flight = new SingleFlight("信号账本补算");
 
     public SignalLedgerJob(SignalLedgerService ledger) {
         this.ledger = ledger;
@@ -31,17 +31,6 @@ public class SignalLedgerJob {
 
     /** 跑一轮；上一轮未结束或出错时返回 empty。 */
     public Optional<SignalLedgerService.Summary> runOnce() {
-        if (!running.compareAndSet(false, true)) {
-            log.warn("信号账本补算仍在运行，跳过本次触发");
-            return Optional.empty();
-        }
-        try {
-            return Optional.of(ledger.evaluatePending());
-        } catch (RuntimeException e) {
-            log.error("信号账本补算失败", e);
-            return Optional.empty();
-        } finally {
-            running.set(false);
-        }
+        return flight.run(ledger::evaluatePending);
     }
 }
