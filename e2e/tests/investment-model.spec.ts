@@ -1,17 +1,7 @@
+import { model } from "./model-fixture";
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
-import { resolve } from "node:path";
 
-const model = JSON.parse(
-  readFileSync(
-    resolve(
-      __dirname,
-      "../../backend/src/main/resources/investment/personal-model-v1.1.json",
-    ),
-    "utf8",
-  ),
-);
 const asset = model.assets.find(
   (item: { code: string }) => item.code === "002352",
 );
@@ -210,9 +200,10 @@ for (const width of [390, 1440]) {
 }
 
 test("模型读取失败可重试，保存失败不显示成功报告", async ({ page }) => {
-  let attempts = 0;
+  // 开发模式下 effect 会执行两次，所以按“点重新加载之前一直失败”控制。
+  let failing = true;
   await page.route("**/api/v1/investment-model", (route) =>
-    ++attempts === 1
+    failing
       ? route.fulfill({ status: 503, json: {} })
       : route.fulfill({ json: { code: 200, data: model } }),
   );
@@ -220,6 +211,7 @@ test("模型读取失败可重试，保存失败不显示成功报告", async ({
   await expect(
     page.getByRole("alert").filter({ hasText: "投资模型加载失败" }),
   ).toContainText("加载失败");
+  failing = false;
   await page.getByRole("button", { name: "重新加载" }).click();
   await expect(page.getByRole("combobox", { name: "观察标的" })).toBeVisible();
   await page.route("**/api/v1/investment-model/analyze", (route) =>

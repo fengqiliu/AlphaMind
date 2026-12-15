@@ -1,16 +1,6 @@
+import { model } from "./model-fixture";
 import { test, expect } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
-const model = JSON.parse(
-  readFileSync(
-    resolve(
-      __dirname,
-      "../../backend/src/main/resources/investment/personal-model-v1.1.json",
-    ),
-    "utf8",
-  ),
-);
 const draft = {
   sourceReportId: "source-report",
   stockCode: "002352",

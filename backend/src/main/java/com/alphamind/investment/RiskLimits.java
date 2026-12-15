@@ -18,6 +18,13 @@ public final class RiskLimits {
     public static final double DRAWDOWN_PCT = 20;
     public static final double OVERHEATED_RSI = 70;
 
+    /** 前端说明文字读取的阈值（百分比为 0–100 的数）；与上面的常量同源，不单独维护。 */
+    public record View(double growthTechPositionPct, double positionPct, double themePct,
+                       double cashFloorPct, double drawdownPct, double overheatedRsi) {}
+
+    public static final View VIEW = new View(GROWTH_TECH_POSITION_PCT, POSITION_PCT, THEME_PCT,
+            CASH_FLOOR_PCT, DRAWDOWN_PCT, OVERHEATED_RSI);
+
     private RiskLimits() {}
 
     /** 单标的控制线；模型外标的（asset 为 null）按普通个股。 */

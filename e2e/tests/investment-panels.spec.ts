@@ -1,17 +1,10 @@
+import { model } from "./model-fixture";
 import { test, expect, type Page } from "@playwright/test";
-import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 
 /**
  * “我的投资模型”页上的组合与提醒面板：价格提醒、持仓体检（含每日体检提醒）、净值曲线、
  * 我的持仓与按持仓推算。全部接口均为 mock，数据为测试用虚构值，不代表真实持仓或投资结论。
  */
-const model = JSON.parse(
-  readFileSync(
-    resolve(__dirname, "../../backend/src/main/resources/investment/personal-model-v1.1.json"),
-    "utf8",
-  ),
-);
 
 const priceAlert = {
   id: 1,
@@ -162,8 +155,8 @@ test("价格提醒：去复核切换到提醒标的，已读后从列表移除",
   await page.goto("/investment-model?stock=002352");
   const panel = region(page, /价格提醒/);
   await expect(panel.getByText("1 条未读")).toBeVisible();
-  await expect(panel.getByText("首档之上")).toBeVisible();
-  await expect(panel.getByText("第 1 档")).toBeVisible();
+  // 说明文字里也有“首档之上”，所以按提醒行的完整档位变化匹配。
+  await expect(panel.getByText(/首档之上 → 第 1 档/)).toBeVisible();
 
   await panel.getByRole("button", { name: "去复核" }).click();
   await expect(page.getByRole("combobox", { name: "观察标的" })).toHaveValue("600036");
@@ -178,7 +171,7 @@ test("持仓体检：越线项可去复核，模型外标的不给复核入口�
   await page.goto("/investment-model");
   const panel = region(page, /持仓体检/);
   await expect(panel.getByText("3 项需复核")).toBeVisible();
-  await expect(panel.getByText("贵州茅台", { exact: true })).toBeVisible();
+  await expect(panel.getByRole("listitem").filter({ hasText: "贵州茅台" })).toBeVisible();
   await expect(panel.getByText("证据即将过期")).toBeVisible();
   await expect(panel.getByText("总资产 100,000 元")).toBeVisible();
 
@@ -253,6 +246,29 @@ test("净值曲线：没有快照或只有一天时给出说明而不画曲线",
   await page.reload();
   await expect(panel.getByText("至少积累两天快照后才会画出曲线。")).toBeVisible();
   await expect(panel.getByRole("img")).toHaveCount(0);
+});
+
+test("风控说明文字跟随接口返回的阈值，不写死数值", async ({ page }) => {
+  await mockPanels(page);
+  const limits = {
+    growthTechPositionPct: 2,
+    positionPct: 4,
+    themePct: 18,
+    cashFloorPct: 25,
+    drawdownPct: 12,
+    overheatedRsi: 75,
+  };
+  await page.route("**/api/v1/investment-model", (route) =>
+    route.fulfill(ok({ ...model, riskLimits: limits })),
+  );
+  await page.goto("/investment-model?stock=600036");
+  await expect(region(page, /持仓体检/)).toContainText(
+    "单标的控制线（成长科技 2%、其余 4%）、模型主题合计 18%、现金底线 25%、组合回撤 12%、日 RSI14 > 75，",
+  );
+  await page.getByText("择时确认与交易后风险预算").click();
+  await expect(page.getByText(/执行采用原文范围的保守端/)).toHaveText(
+    "执行采用原文范围的保守端：普通单股 4%、成长科技起步 2%、主题合计 18%、现金底线 25%、组合回撤 12%。10%–20% 的试仓比例指单标的目标仓位内部，不是总资产比例。",
+  );
 });
 
 test("保存持仓后持仓体检自动重新检查", async ({ page }) => {

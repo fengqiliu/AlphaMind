@@ -22,6 +22,17 @@ export interface PersonalModelDefinition {
   sourceSha256: string;
   principle: string;
   assets: PersonalAsset[];
+  /** 后端 RiskLimits 的工程阈值（百分比为 0–100 的数）；不属于原文配置。 */
+  riskLimits: RiskLimits;
+}
+/** 复核引擎与持仓体检共用的组合风控阈值，说明文字只从这里取数。 */
+export interface RiskLimits {
+  growthTechPositionPct: number;
+  positionPct: number;
+  themePct: number;
+  cashFloorPct: number;
+  drawdownPct: number;
+  overheatedRsi: number;
 }
 export interface PersonalModelReview {
   sourceReportId?: string;

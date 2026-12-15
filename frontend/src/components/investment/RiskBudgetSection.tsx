@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Calculator, Loader2 } from "lucide-react";
 import { Button } from "@/components/common/Button";
 import { computeRiskBudget } from "@/api/portfolio";
-import type { PersonalAsset, PersonalModelReview } from "@/types/investment";
+import type { PersonalAsset, PersonalModelReview, RiskLimits } from "@/types/investment";
 import {
   DecisionSelect,
   PercentInput,
@@ -26,10 +26,12 @@ export function RiskBudgetSection({
   review,
   set,
   asset,
+  limits,
 }: {
   review: PersonalModelReview;
   set: ReviewSetter;
   asset: PersonalAsset | undefined;
+  limits: RiskLimits;
 }) {
   const decision = (key: DecisionKey, label: string) => (
     <DecisionSelect key={key} label={label} value={review[key]} onChange={(value) => set(key, value)} />
@@ -132,9 +134,9 @@ export function RiskBudgetSection({
           percent("goldPositionLimitPct", "黄金矿股ETF人工仓位上限（%）")}
       </div>
       <p className="mt-5 text-xs leading-6 text-[var(--text-muted)]">
-        执行采用原文范围的保守端：普通单股 5%、成长科技起步
-        3%、主题合计 20%、现金底线 15%、组合回撤 20%。10%–20%
-        的试仓比例指单标的目标仓位内部，不是总资产比例。
+        执行采用原文范围的保守端：普通单股 {limits.positionPct}%、成长科技起步{" "}
+        {limits.growthTechPositionPct}%、主题合计 {limits.themePct}%、现金底线 {limits.cashFloorPct}%、组合回撤{" "}
+        {limits.drawdownPct}%。10%–20% 的试仓比例指单标的目标仓位内部，不是总资产比例。
       </p>
     </details>
   );

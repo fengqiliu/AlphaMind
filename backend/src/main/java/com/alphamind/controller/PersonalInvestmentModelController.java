@@ -1,6 +1,7 @@
 package com.alphamind.controller;
 
 import com.alphamind.time.MarketTime;
+import com.fasterxml.jackson.annotation.JsonUnwrapped;
 import com.alphamind.fundamental.service.FundamentalDataService;
 import com.alphamind.investment.*;
 import com.alphamind.model.dto.AnalysisReportDTO;
@@ -25,8 +26,13 @@ public class PersonalInvestmentModelController {
 
     public record Request(@NotBlank @Pattern(regexp = "\\d{6}") String stockCode, @Valid PersonalModelReview review) {}
 
+    /** 模型定义平铺在顶层（与原响应结构一致），另加工程阈值 {@code riskLimits}；后者不属于原文配置。 */
+    public record ModelResponse(@JsonUnwrapped PersonalModelDefinition definition, RiskLimits.View riskLimits) {}
+
     @GetMapping
-    public ApiResponse<PersonalModelDefinition> definition() { return ApiResponse.success(catalog.definition()); }
+    public ApiResponse<ModelResponse> definition() {
+        return ApiResponse.success(new ModelResponse(catalog.definition(), RiskLimits.VIEW));
+    }
 
     @GetMapping("/reviews/{stockCode}/latest")
     public ApiResponse<PersonalReviewReuseService.Draft> latestReview(@PathVariable String stockCode) {

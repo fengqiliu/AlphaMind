@@ -6,6 +6,7 @@ import { Button } from "@/components/common/Button";
 import { formatMonthDayTime } from "@/utils";
 import { acknowledgeHealthAlert, getHealthAlerts, getPortfolioHealth } from "@/api/portfolio";
 import type { HealthAlert, HealthKind, PortfolioHealth } from "@/types/portfolio";
+import type { RiskLimits } from "@/types/investment";
 
 const KIND_LABELS: Record<HealthKind, string> = {
   POSITION_LIMIT: "单标的超线",
@@ -118,8 +119,11 @@ export function PortfolioHealthPanel({
   refreshKey,
   assetCodes,
   onReview,
+  limits,
 }: {
   refreshKey: number;
+  /** 说明文字中的阈值，来自 GET /investment-model。 */
+  limits: RiskLimits;
   /** 模型内标的代码；只有这些可以“去复核”。 */
   assetCodes: string[];
   onReview: (stockCode: string) => void;
@@ -178,7 +182,8 @@ export function PortfolioHealthPanel({
         </Button>
       </div>
       <p className="text-xs leading-6 text-[var(--text-muted)]">
-        按模型已有参数检查已录入持仓：单标的控制线（成长科技 3%、其余 5%）、模型主题合计 20%、现金底线 15%、组合回撤 20%、日 RSI14 &gt; 70，以及证据是否过期或 7 天内到期。只提示复核，不给卖出价或减仓比例。工作日 15:40 自动体检一次，新出现的越线项会留下提醒。
+        按模型已有参数检查已录入持仓：单标的控制线（成长科技 {limits.growthTechPositionPct}%、其余 {limits.positionPct}%）、模型主题合计{" "}
+        {limits.themePct}%、现金底线 {limits.cashFloorPct}%、组合回撤 {limits.drawdownPct}%、日 RSI14 &gt; {limits.overheatedRsi}，以及证据是否过期或 7 天内到期。只提示复核，不给卖出价或减仓比例。工作日 15:40 自动体检一次，新出现的越线项会留下提醒。
       </p>
       <HealthAlertList assetCodes={assetCodes} onReview={onReview} />
       {error ? (

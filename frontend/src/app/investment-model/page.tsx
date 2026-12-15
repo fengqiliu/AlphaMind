@@ -228,6 +228,7 @@ export default function InvestmentModelPage() {
             refreshKey={portfolioVersion}
             assetCodes={model.assets.map((item) => item.code)}
             onReview={reviewFromAlert}
+            limits={model.riskLimits}
           />
           <PortfolioSnapshotPanel />
           <PortfolioEditor
@@ -294,7 +295,7 @@ export default function InvestmentModelPage() {
                 </p>
                 <EvidenceFields review={review} set={set} asset={asset} />
               </section>
-              <RiskBudgetSection review={review} set={set} asset={asset} />
+              <RiskBudgetSection review={review} set={set} asset={asset} limits={model.riskLimits} />
             </fieldset>
             <Button
               type="submit"
