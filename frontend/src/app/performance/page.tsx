@@ -5,6 +5,7 @@ import { Target } from "lucide-react";
 import { getSignalPerformance } from "@/api/ledger";
 import type { PerformanceDimension, PerformanceRow, PerformanceSummary } from "@/types/ledger";
 import { Button } from "@/components/common/Button";
+import { ArchiveStatusCard } from "@/components/ledger/ArchiveStatusCard";
 import { HORIZONS, pct, toneOf } from "@/components/ledger/format";
 import { modeLabel, strategyLabel } from "@/utils/reportMetadata";
 
@@ -143,6 +144,8 @@ export default function PerformancePage() {
           另有 {summary.blockedCount} 条因入场日一字涨停无法买入，未计入统计。
         </p>
       )}
+      <ArchiveStatusCard />
+
       <p className="text-xs leading-6 text-[var(--text-muted)]">
         样本少于 20 条的分组标为“样本不足”，结论仅供参考；历史表现不代表未来，不构成投资建议。
       </p>
