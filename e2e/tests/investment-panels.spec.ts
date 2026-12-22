@@ -79,11 +79,11 @@ const healthAlerts = [
 ];
 
 const snapshots = [
-  { date: "2026-11-02", totalValue: 100000, cashRatioPct: 20, holdingsCount: 3, drawdownPct: 0 },
-  { date: "2026-11-03", totalValue: 98000, cashRatioPct: 20.4, holdingsCount: 3, drawdownPct: 2 },
+  { date: "2026-11-02", totalValue: 100000, nav: 1, cashRatioPct: 20, holdingsCount: 3, drawdownPct: 0 },
+  { date: "2026-11-03", totalValue: 98000, nav: 0.98, cashRatioPct: 20.4, holdingsCount: 3, drawdownPct: 2 },
   // 11-03 → 11-10 相隔 7 天，中间缺记录，应以虚线连接
-  { date: "2026-11-10", totalValue: 102000, cashRatioPct: 19.6, holdingsCount: 3, drawdownPct: 0 },
-  { date: "2026-11-11", totalValue: 99960, cashRatioPct: 20, holdingsCount: 3, drawdownPct: 2 },
+  { date: "2026-11-10", totalValue: 102000, nav: 1.02, cashRatioPct: 19.6, holdingsCount: 3, drawdownPct: 0 },
+  { date: "2026-11-11", totalValue: 99960, nav: 0.9996, cashRatioPct: 20, holdingsCount: 3, drawdownPct: 2 },
 ];
 
 const profile = {
@@ -120,7 +120,15 @@ const ok = (data: unknown) => ({ json: { code: 200, data } });
 
 /** 注册全部面板接口；各用例可在之后再注册同名路由覆盖（后注册的优先）。 */
 async function mockPanels(page: Page) {
-  const calls = { health: 0, priceAck: [] as string[], healthAck: [] as string[], saved: 0 };
+  const calls = {
+    health: 0,
+    snapshots: 0,
+    priceAck: [] as string[],
+    healthAck: [] as string[],
+    saved: 0,
+    cashFlowPosts: [] as unknown[],
+    cashFlowDeletes: [] as string[],
+  };
   await page.route("**/api/v1/investment-model", (route) => route.fulfill(ok(model)));
   await page.route("**/api/v1/investment-model/alerts", (route) => route.fulfill(ok([priceAlert])));
   await page.route("**/api/v1/investment-model/alerts/*/ack", (route) => {
@@ -136,7 +144,24 @@ async function mockPanels(page: Page) {
     calls.healthAck.push(route.request().url());
     return route.fulfill(ok({}));
   });
-  await page.route("**/api/v1/portfolio/snapshots*", (route) => route.fulfill(ok(snapshots)));
+  await page.route("**/api/v1/portfolio/snapshots*", (route) => {
+    calls.snapshots++;
+    return route.fulfill(ok(snapshots));
+  });
+  await page.route("**/api/v1/portfolio/cash-flows", (route) => {
+    if (route.request().method() === "POST") {
+      const body = route.request().postDataJSON();
+      calls.cashFlowPosts.push(body);
+      return route.fulfill(
+        ok({ id: 31, flowDate: body.date, amount: body.amount, note: body.note ?? null, createdAt: "2026-11-20T12:00:00+08:00" }),
+      );
+    }
+    return route.fulfill(ok([]));
+  });
+  await page.route("**/api/v1/portfolio/cash-flows/*", (route) => {
+    calls.cashFlowDeletes.push(route.request().url());
+    return route.fulfill(ok(null));
+  });
   await page.route("**/api/v1/portfolio", (route) => {
     if (route.request().method() === "PUT") {
       calls.saved++;
@@ -228,11 +253,12 @@ test("净值曲线：显示最新值与区间最大回撤，缺口用虚线跨�
   await expect(panel.getByText("99,960 元")).toBeVisible();
   await expect(panel.getByText("2.00%").first()).toBeVisible();
   await expect(panel.getByText("4 天")).toBeVisible();
-  await expect(panel.getByRole("img", { name: "组合总资产曲线" })).toBeVisible();
+  await expect(panel.getByText("0.9996")).toBeVisible();
+  await expect(panel.getByRole("img", { name: "组合单位净值曲线" })).toBeVisible();
   await expect(panel.getByRole("img", { name: "组合回撤曲线（越低回撤越大）" })).toBeVisible();
   // 每条曲线 3 段，其中 11-03 → 11-10 一段为虚线
-  await expect(panel.locator('svg[aria-label="组合总资产曲线"] line')).toHaveCount(3);
-  await expect(panel.locator('svg[aria-label="组合总资产曲线"] line[stroke-dasharray]')).toHaveCount(1);
+  await expect(panel.locator('svg[aria-label="组合单位净值曲线"] line')).toHaveCount(3);
+  await expect(panel.locator('svg[aria-label="组合单位净值曲线"] line[stroke-dasharray]')).toHaveCount(1);
 });
 
 test("净值曲线：没有快照或只有一天时给出说明而不画曲线", async ({ page }) => {
@@ -318,13 +344,50 @@ test("按持仓推算：完整结果填入四项并注明来源，不完整时�
   await expect(page.getByText(/已按 .* 的持仓推算/)).toHaveCount(0);
 });
 
+test("资金进出：转出记为负数，记录与删除后体检和净值曲线重新计算", async ({ page }) => {
+  const calls = await mockPanels(page);
+  await page.goto("/investment-model");
+  await expect(region(page, /持仓体检/).getByText("3 项需复核")).toBeVisible();
+  await expect(region(page, /组合净值与回撤/).getByText("0.9996")).toBeVisible();
+
+  const flowsPanel = page.locator("details", { has: page.locator("summary", { hasText: "资金进出" }) });
+  await flowsPanel.locator("summary").click();
+  await expect(page.getByText("还没有记录。没有记录时，回撤按总资产计算。")).toBeVisible();
+
+  // 未填金额不提交
+  await flowsPanel.getByRole("button", { name: "记一笔" }).click();
+  await expect(flowsPanel.getByText("请填写大于 0 的金额")).toBeVisible();
+  expect(calls.cashFlowPosts).toHaveLength(0);
+
+  const healthLoads = calls.health;
+  const snapshotLoads = calls.snapshots;
+  await flowsPanel.getByRole("combobox", { name: "方向" }).selectOption("out");
+  await flowsPanel.getByRole("textbox", { name: "金额（元）" }).fill("30000");
+  await flowsPanel.getByRole("textbox", { name: "备注（可选）" }).fill("取出买房首付");
+  await flowsPanel.getByRole("button", { name: "记一笔" }).click();
+  await expect(flowsPanel.getByText("已记录，回撤已按新记录重新计算")).toBeVisible();
+  expect(calls.cashFlowPosts).toEqual([
+    { date: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/), amount: -30000, note: "取出买房首付" },
+  ]);
+  await expect(flowsPanel.getByText("转出 30,000 元")).toBeVisible();
+  await expect(flowsPanel.locator("summary")).toContainText("1 笔");
+  await expect.poll(() => calls.health).toBeGreaterThan(healthLoads);
+  await expect.poll(() => calls.snapshots).toBeGreaterThan(snapshotLoads);
+
+  const healthBeforeDelete = calls.health;
+  await flowsPanel.getByRole("button", { name: /^删除 .* 转出 30,000 元的记录$/ }).click();
+  await expect(flowsPanel.getByText("转出 30,000 元")).toHaveCount(0);
+  expect(calls.cashFlowDeletes).toEqual([expect.stringContaining("/portfolio/cash-flows/31")]);
+  await expect.poll(() => calls.health).toBeGreaterThan(healthBeforeDelete);
+});
+
 for (const width of [390, 768, 1440]) {
   test(`${width}px 提醒、体检与净值面板有数据时无横向溢出`, async ({ page }) => {
     await page.setViewportSize({ width, height: 1000 });
     await mockPanels(page);
     await page.goto("/investment-model?stock=600036");
     await expect(region(page, /持仓体检/).getByText("每日体检新提醒")).toBeVisible();
-    await expect(region(page, /组合净值与回撤/).getByRole("img", { name: "组合总资产曲线" })).toBeVisible();
+    await expect(region(page, /组合净值与回撤/).getByRole("img", { name: "组合单位净值曲线" })).toBeVisible();
     await expect(region(page, /价格提醒/).getByText("1 条未读")).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await page.screenshot({ path: `../output/playwright/investment-panels-${width}.png`, fullPage: true });

@@ -15,7 +15,7 @@ import static org.mockito.Mockito.*;
 class PortfolioSnapshotServiceTest {
     private final PortfolioService portfolio = mock(PortfolioService.class);
     private final PortfolioSnapshotRepository repository = mock(PortfolioSnapshotRepository.class);
-    private final PortfolioSnapshotService service = new PortfolioSnapshotService(portfolio, repository);
+    private final PortfolioSnapshotService service = new PortfolioSnapshotService(portfolio, repository, mock(PortfolioCashFlowRepository.class));
 
     private static final PortfolioProfile PROFILE = new PortfolioProfile(
             List.of(new Holding("600036", "招商银行", "银行", 1000.0, null)), 8_000.0, 2_000.0, null, null);
@@ -71,7 +71,7 @@ class PortfolioSnapshotServiceTest {
         var all = List.of(snapshot("2026-01-05", 100_000), snapshot("2026-06-01", 80_000), snapshot("2026-06-02", 90_000),
                 snapshot("2026-06-03", 110_000), snapshot("2026-06-04", 99_000));
 
-        var points = PortfolioSnapshotService.toPoints(all, LocalDate.parse("2026-06-01"));
+        var points = PortfolioSnapshotService.toPoints(all, List.of(), LocalDate.parse("2026-06-01"));
 
         assertEquals(4, points.size(), "窗口之前的一条只参与滚动高点，不出现在结果里");
         assertEquals(20.0, points.get(0).drawdownPct());
@@ -82,6 +82,6 @@ class PortfolioSnapshotServiceTest {
 
     @Test
     void emptyHistoryGivesEmptyCurve() {
-        assertTrue(PortfolioSnapshotService.toPoints(List.of(), LocalDate.parse("2026-01-01")).isEmpty());
+        assertTrue(PortfolioSnapshotService.toPoints(List.of(), List.of(), LocalDate.parse("2026-01-01")).isEmpty());
     }
 }

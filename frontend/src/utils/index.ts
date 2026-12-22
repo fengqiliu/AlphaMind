@@ -25,6 +25,11 @@ export function formatDate(date: string | Date): string {
 }
 
 /** 提醒列表用的“月-日 时:分”，如 11/20 15:40。 */
+/** 上海日历的今天，YYYY-MM-DD；用作日期输入的默认值，与后端“不晚于今天”的校验同一口径。 */
+export function shanghaiToday(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Shanghai" }).format(now);
+}
+
 export function formatMonthDayTime(date: string | Date): string {
   const d = typeof date === "string" ? new Date(date) : date;
   return d.toLocaleString("zh-CN", {

@@ -5,6 +5,7 @@ import type {
   PortfolioProfile,
   PortfolioSnapshotPoint,
   RiskBudget,
+  CashFlow,
 } from "@/types/portfolio";
 
 /** 尚未录入时返回 null。 */
@@ -47,6 +48,24 @@ export const getPortfolioSnapshots = async (days = 180): Promise<PortfolioSnapsh
   const { data } = await api.get("/portfolio/snapshots", { params: { days } });
   if (data.code !== 200 || !data.data) throw new Error(data.message || "净值快照加载失败");
   return data.data;
+};
+
+/** 资金进出记录，按日期升序。 */
+export const getCashFlows = async (): Promise<CashFlow[]> => {
+  const { data } = await api.get("/portfolio/cash-flows");
+  if (data.code !== 200) throw new Error(data.message || "资金进出记录加载失败");
+  return data.data ?? [];
+};
+
+export const addCashFlow = async (flow: { date: string; amount: number; note?: string }): Promise<CashFlow> => {
+  const { data } = await api.post("/portfolio/cash-flows", flow);
+  if (data.code !== 200 || !data.data) throw new Error(data.message || "资金进出记录保存失败");
+  return data.data;
+};
+
+export const deleteCashFlow = async (id: number): Promise<void> => {
+  const { data } = await api.delete(`/portfolio/cash-flows/${id}`);
+  if (data.code !== 200) throw new Error(data.message || "删除失败");
 };
 
 /** 每日体检产生的未读提醒。 */

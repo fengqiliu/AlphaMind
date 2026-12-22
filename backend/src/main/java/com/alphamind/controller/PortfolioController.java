@@ -1,6 +1,8 @@
 package com.alphamind.controller;
 
 import com.alphamind.model.dto.ApiResponse;
+import com.alphamind.portfolio.PortfolioCashFlowEntity;
+import com.alphamind.portfolio.PortfolioCashFlowService;
 import com.alphamind.portfolio.PortfolioHealth;
 import com.alphamind.portfolio.PortfolioHealthAlertEntity;
 import com.alphamind.portfolio.PortfolioHealthAlertService;
@@ -12,9 +14,11 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
@@ -26,9 +30,13 @@ public class PortfolioController {
     private final PortfolioService service;
     private final PortfolioSnapshotService snapshots;
     private final PortfolioHealthAlertService healthAlerts;
+    private final PortfolioCashFlowService cashFlows;
 
     public record BudgetRequest(@NotNull @Pattern(regexp = "\\d{6}") String stockCode,
                                 @NotNull @DecimalMin("0") Double plannedBuyAmount) {}
+
+    /** 一笔资金进出：amount 正数转入、负数转出（元）。 */
+    public record CashFlowRequest(@NotNull LocalDate date, @NotNull Double amount, @Size(max = 200) String note) {}
 
     @GetMapping
     public ApiResponse<PortfolioProfile> get() {
@@ -69,6 +77,23 @@ public class PortfolioController {
     @GetMapping("/snapshots")
     public ApiResponse<List<PortfolioSnapshotService.Point>> snapshots(@RequestParam(defaultValue = "180") int days) {
         return ApiResponse.success(snapshots.history(Math.max(1, Math.min(days, 1000))));
+    }
+
+    /** 资金进出记录，按日期升序。回撤按单位净值计算时用它剔除转入转出。 */
+    @GetMapping("/cash-flows")
+    public ApiResponse<List<PortfolioCashFlowEntity>> cashFlows() {
+        return ApiResponse.success(cashFlows.list());
+    }
+
+    @PostMapping("/cash-flows")
+    public ApiResponse<PortfolioCashFlowEntity> addCashFlow(@Valid @RequestBody CashFlowRequest request) {
+        try { return ApiResponse.success(cashFlows.add(request.date(), request.amount(), request.note())); }
+        catch (IllegalArgumentException failure) { return ApiResponse.error(400, failure.getMessage()); }
+    }
+
+    @DeleteMapping("/cash-flows/{id}")
+    public ApiResponse<Void> deleteCashFlow(@PathVariable long id) {
+        return cashFlows.delete(id) ? ApiResponse.success(null) : ApiResponse.error(404, "记录不存在");
     }
 
     @PostMapping("/risk-budget")

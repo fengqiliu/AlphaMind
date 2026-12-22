@@ -30,18 +30,20 @@ public class PortfolioService {
     private final ConcurrencyConfig.IoExecutor io;
     private final AnalysisHistoryService history;
     private final PortfolioSnapshotRepository snapshots;
+    private final PortfolioCashFlowRepository cashFlows;
     private final StockQuoteService quoteService;
 
     public PortfolioService(PortfolioRepository repository, PersonalModelCatalog catalog,
                             ResilientMarketDataService marketData, ConcurrencyConfig.IoExecutor io,
                             AnalysisHistoryService history, PortfolioSnapshotRepository snapshots,
-                            StockQuoteService quoteService) {
+                            PortfolioCashFlowRepository cashFlows, StockQuoteService quoteService) {
         this.repository = repository;
         this.catalog = catalog;
         this.marketData = marketData;
         this.io = io;
         this.history = history;
         this.snapshots = snapshots;
+        this.cashFlows = cashFlows;
         this.quoteService = quoteService;
     }
 
@@ -84,11 +86,14 @@ public class PortfolioService {
         var entity = repository.findById(PortfolioEntity.SINGLETON_ID);
         if (entity.isEmpty()) return Optional.empty();
         var stored = entity.get().toProfile();
-        var profile = withSnapshotPeak(stored);
+        List<PortfolioPeak.Flow> flows = flows();
+        var profile = withCurrentPeak(stored, flows);
         var budget = RiskBudgetCalculator.compute(profile, asset.code(), asset.theme(), plannedBuy,
                 quotes(profile.holdings()), OffsetDateTime.now(MarketTime.ZONE));
         // 只有这次计算出的总资产超过手填高点才回写；快照高点只参与计算，不改写用户填的数。
-        if (budget.totalValue() != null && stored.peakValue() != null && budget.totalValue() > stored.peakValue()) {
+        // 记过资金进出后不回写：手填高点约定早于所有资金记录，用今天的总资产覆盖它会把之后的进出算错。
+        if (flows.isEmpty() && budget.totalValue() != null && stored.peakValue() != null
+                && budget.totalValue() > stored.peakValue()) {
             entity.get().setPeakValue(budget.totalValue());
             repository.save(entity.get());
         }
@@ -101,20 +106,24 @@ public class PortfolioService {
                 OffsetDateTime.now(MarketTime.ZONE));
     }
 
-    /** 历史高点取手填值与每日快照最大值中较大的一个；两者都没有时保持原样。 */
-    private PortfolioProfile withSnapshotPeak(PortfolioProfile profile) {
-        Double snapshotPeak = snapshots.maxTotalValue();
-        if (snapshotPeak == null || snapshotPeak <= 0
-                || (profile.peakValue() != null && profile.peakValue() >= snapshotPeak)) {
-            return profile;
-        }
-        return new PortfolioProfile(profile.holdings(), profile.cash(), profile.lowVolatility(), snapshotPeak,
-                profile.updatedAt());
+    /**
+     * 回撤用的高点：手填高点与每日快照，按资金进出折算到当前资金规模（{@link PortfolioPeak}）。
+     * 没有资金记录时等于两者中较大的一个；都没有时保持原样（null）。
+     */
+    private PortfolioProfile withCurrentPeak(PortfolioProfile profile, List<PortfolioPeak.Flow> flows) {
+        List<PortfolioPeak.Observation> observations = snapshots.findAllByOrderBySnapshotDateAsc().stream()
+                .map(s -> new PortfolioPeak.Observation(s.getSnapshotDate(), s.getTotalValue())).toList();
+        Double peak = PortfolioPeak.currentPeak(profile.peakValue(), observations, flows);
+        return new PortfolioProfile(profile.holdings(), profile.cash(), profile.lowVolatility(), peak, profile.updatedAt());
+    }
+
+    private List<PortfolioPeak.Flow> flows() {
+        return cashFlows.findAllByOrderByFlowDateAscIdAsc().stream().map(PortfolioCashFlowEntity::toFlow).toList();
     }
 
     /** 持仓体检（只读）：组合尚未录入时返回 empty。 */
     public Optional<PortfolioHealth> health() {
-        var profile = get().map(this::withSnapshotPeak);
+        var profile = get().map(stored -> withCurrentPeak(stored, flows()));
         if (profile.isEmpty()) return Optional.empty();
         var assets = catalog.definition().assets();
         LocalDate today = MarketTime.today();

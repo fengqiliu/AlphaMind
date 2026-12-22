@@ -29,6 +29,7 @@ class PortfolioServiceTest {
     private final PortfolioRepository repository = mock(PortfolioRepository.class);
     private final ResilientMarketDataService market = mock(ResilientMarketDataService.class);
     private final PortfolioSnapshotRepository snapshots = mock(PortfolioSnapshotRepository.class);
+    private final PortfolioCashFlowRepository cashFlows = mock(PortfolioCashFlowRepository.class);
     private final StockQuoteService quotes = mock(StockQuoteService.class);
     private final ConcurrencyConfig.IoExecutor io = new ConcurrencyConfig.IoExecutor(Executors.newFixedThreadPool(2));
     private PortfolioService service;
@@ -41,7 +42,7 @@ class PortfolioServiceTest {
         when(catalog.definition()).thenReturn(new PersonalModelDefinition("m", "n", "1.1", "d", "f", "s", "p", List.of(asset)));
         when(catalog.asset("600036")).thenReturn(asset);
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        service = new PortfolioService(repository, catalog, market, io, mock(com.alphamind.service.AnalysisHistoryService.class), snapshots, quotes);
+        service = new PortfolioService(repository, catalog, market, io, mock(com.alphamind.service.AnalysisHistoryService.class), snapshots, cashFlows, quotes);
     }
 
     @AfterEach
@@ -99,6 +100,59 @@ class PortfolioServiceTest {
         verify(repository, never()).save(any());
     }
 
+    /** 按顺序每天一个快照，从 2026-11-02 起。 */
+    private void snapshotsAt(double... totals) {
+        List<PortfolioSnapshotEntity> all = new java.util.ArrayList<>();
+        for (int i = 0; i < totals.length; i++) {
+            all.add(new PortfolioSnapshotEntity(java.time.LocalDate.of(2026, 11, 2).plusDays(i), totals[i], 20, 1, null));
+        }
+        when(snapshots.findAllByOrderBySnapshotDateAsc()).thenReturn(all);
+    }
+
+    private void flows(Object... dateAmountPairs) {
+        List<PortfolioCashFlowEntity> all = new java.util.ArrayList<>();
+        for (int i = 0; i < dateAmountPairs.length; i += 2) {
+            all.add(new PortfolioCashFlowEntity((long) i, java.time.LocalDate.parse((String) dateAmountPairs[i]),
+                    ((Number) dateAmountPairs[i + 1]).doubleValue(), null, null));
+        }
+        when(cashFlows.findAllByOrderByFlowDateAscIdAsc()).thenReturn(all);
+    }
+
+    @Test
+    void withdrawalIsNotCountedAsDrawdownAndManualPeakIsNotRewritten() {
+        // 高点 60,000 时取出 30,000：剩下 30,000 的规模下，高点折算为 30,000；当前 48,000 是新高，回撤 0。
+        var entity = new PortfolioEntity(PortfolioEntity.SINGLETON_ID,
+                List.of(new Holding("600036", "招商银行", "银行", 1000.0, null)), 10_000, 0, 15_000.0, null);
+        when(repository.findById(PortfolioEntity.SINGLETON_ID)).thenReturn(Optional.of(entity));
+        snapshotsAt(60_000.0);
+        flows("2026-11-03", -30_000);
+        liveQuoteAt38();
+
+        var budget = service.riskBudget("600036", 0).orElseThrow();
+
+        assertEquals(0.0, budget.portfolioDrawdownPct());
+        assertEquals(48_000.0, budget.peakValue());
+        assertEquals(15_000.0, entity.getPeakValue(), "记过资金进出后不回写手填高点");
+    }
+
+    @Test
+    void healthDrawdownUsesFlowAdjustedPeak() {
+        // 手工市值持仓不需要行情：总资产 38,000 + 现金 10,000 = 48,000。快照高点 100,000。
+        when(repository.findById(PortfolioEntity.SINGLETON_ID)).thenReturn(Optional.of(new PortfolioEntity(
+                PortfolioEntity.SINGLETON_ID, List.of(new Holding(null, "私募产品", "其他", null, 38_000.0)),
+                10_000, 0, null, null)));
+        snapshotsAt(100_000.0);
+
+        flows();
+        assertTrue(service.health().orElseThrow().findings().stream()
+                .anyMatch(f -> f.kind() == PortfolioHealth.Kind.DRAWDOWN), "不记资金进出时 52% 回撤会报出");
+
+        // 之后转出 50,000：高点折算为 50,000，当前 48,000 → 回撤 4%，不报。
+        flows("2026-11-04", -50_000);
+        assertTrue(service.health().orElseThrow().findings().stream()
+                .noneMatch(f -> f.kind() == PortfolioHealth.Kind.DRAWDOWN));
+    }
+
     private void liveQuoteAt38() {
         var quote = new MarketQuote("600036", "招商银行", 38, 38, 38, 38, 38, 1, 38, LocalDateTime.now());
         when(quotes.quotes(List.of("600036"))).thenReturn(Map.of("600036",
@@ -110,7 +164,7 @@ class PortfolioServiceTest {
         var entity = new PortfolioEntity(PortfolioEntity.SINGLETON_ID,
                 List.of(new Holding("600036", "招商银行", "银行", 1000.0, null)), 10_000, 0, 15_000.0, null);
         when(repository.findById(PortfolioEntity.SINGLETON_ID)).thenReturn(Optional.of(entity));
-        when(snapshots.maxTotalValue()).thenReturn(60_000.0);
+        snapshotsAt(60_000.0);
         liveQuoteAt38();
 
         var budget = service.riskBudget("600036", 0).orElseThrow();
@@ -125,7 +179,7 @@ class PortfolioServiceTest {
         var entity = new PortfolioEntity(PortfolioEntity.SINGLETON_ID,
                 List.of(new Holding("600036", "招商银行", "银行", 1000.0, null)), 10_000, 0, null, null);
         when(repository.findById(PortfolioEntity.SINGLETON_ID)).thenReturn(Optional.of(entity));
-        when(snapshots.maxTotalValue()).thenReturn(60_000.0);
+        snapshotsAt(60_000.0);
         liveQuoteAt38();
 
         var budget = service.riskBudget("600036", 0).orElseThrow();
@@ -139,7 +193,7 @@ class PortfolioServiceTest {
         var entity = new PortfolioEntity(PortfolioEntity.SINGLETON_ID,
                 List.of(new Holding("600036", "招商银行", "银行", 1000.0, null)), 10_000, 0, 60_000.0, null);
         when(repository.findById(PortfolioEntity.SINGLETON_ID)).thenReturn(Optional.of(entity));
-        when(snapshots.maxTotalValue()).thenReturn(null);
+        snapshotsAt();
         liveQuoteAt38();
 
         assertEquals(20.0, service.riskBudget("600036", 0).orElseThrow().portfolioDrawdownPct());

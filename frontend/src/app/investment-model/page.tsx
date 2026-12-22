@@ -23,6 +23,7 @@ import { PriceAlertPanel } from "@/components/investment/PriceAlertPanel";
 import { PortfolioEditor } from "@/components/investment/PortfolioEditor";
 import { PortfolioHealthPanel } from "@/components/investment/PortfolioHealthPanel";
 import { PortfolioSnapshotPanel } from "@/components/investment/PortfolioSnapshotPanel";
+import { CashFlowPanel } from "@/components/investment/CashFlowPanel";
 import {
   inputStyle,
   labelStyle,
@@ -230,11 +231,12 @@ export default function InvestmentModelPage() {
             onReview={reviewFromAlert}
             limits={model.riskLimits}
           />
-          <PortfolioSnapshotPanel />
+          <PortfolioSnapshotPanel refreshKey={portfolioVersion} />
           <PortfolioEditor
             assets={model.assets}
             onSaved={() => setPortfolioVersion((n) => n + 1)}
           />
+          <CashFlowPanel onChanged={() => setPortfolioVersion((n) => n + 1)} />
           <form
             id="review-form"
             onSubmit={(event) => void analyze(event)}

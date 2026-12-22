@@ -53,8 +53,11 @@ function Segments({ points, coords, stroke }: { points: PortfolioSnapshotPoint[]
   );
 }
 
-/** 组合净值与回撤曲线：数据来自收盘后的每日快照，缺行情的日子不补数。 */
-export function PortfolioSnapshotPanel() {
+/**
+ * 组合净值与回撤曲线：数据来自收盘后的每日快照，缺行情的日子不补数。
+ * 单位净值与回撤已按资金进出记录剔除转入转出；refreshKey 变化（如记了一笔资金进出）时重新读取。
+ */
+export function PortfolioSnapshotPanel({ refreshKey = 0 }: { refreshKey?: number }) {
   const [state, setState] = useState<{ points?: PortfolioSnapshotPoint[]; error?: string } | null>(null);
 
   useEffect(() => {
@@ -69,15 +72,15 @@ export function PortfolioSnapshotPanel() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshKey]);
 
   const points = state?.points;
   const latest = points && points.length > 0 ? points[points.length - 1] : null;
   const worst = points && points.length > 0 ? Math.max(...points.map((p) => p.drawdownPct)) : 0;
-  const values = points?.map((p) => p.totalValue) ?? [];
-  const lo = Math.min(...values);
-  const hi = Math.max(...values);
-  const valueCoords = points && points.length > 1 ? layout(points, 120, (p) => p.totalValue, lo, hi) : [];
+  const navs = points?.map((p) => p.nav) ?? [];
+  const lo = Math.min(...navs);
+  const hi = Math.max(...navs);
+  const navCoords = points && points.length > 1 ? layout(points, 120, (p) => p.nav, lo, hi) : [];
   const drawdownCoords = points && points.length > 1 ? layout(points, 56, (p) => p.drawdownPct, 0, Math.max(worst, 1)) : [];
 
   return (
@@ -87,7 +90,7 @@ export function PortfolioSnapshotPanel() {
         组合净值与回撤
       </h2>
       <p className="text-xs leading-6 text-[var(--text-muted)]">
-        每个交易日收盘后（15:30）按当期行情记录一次组合总资产。缺任何一只持仓的当期行情时当天不记录，也不用过期缓存补数，曲线上以虚线跨过缺口。记录的是总资产而不是收益率：期间追加或取出资金会直接改变曲线，回撤只作参考。
+        每个交易日收盘后（15:30）按当期行情记录一次组合总资产。缺任何一只持仓的当期行情时当天不记录，也不用过期缓存补数，曲线上以虚线跨过缺口。曲线与回撤按单位净值计算：在“资金进出”里记下的转入转出不算涨跌；没记录的进出仍会被当成涨跌。
       </p>
       {state === null ? (
         <p role="status" className="mt-3 text-xs text-[var(--text-muted)]">正在加载净值快照...</p>
@@ -99,10 +102,14 @@ export function PortfolioSnapshotPanel() {
         </p>
       ) : (
         <div className="mt-3 space-y-3">
-          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-3 text-xs sm:grid-cols-5">
             <div>
               <dt className="text-[var(--text-muted)]">最新总资产</dt>
               <dd className="mt-1 font-mono text-sm">{latest!.totalValue.toLocaleString("zh-CN")} 元</dd>
+            </div>
+            <div>
+              <dt className="text-[var(--text-muted)]">单位净值</dt>
+              <dd className="mt-1 font-mono text-sm">{latest!.nav.toFixed(4)}</dd>
             </div>
             <div>
               <dt className="text-[var(--text-muted)]">当前回撤</dt>
@@ -121,15 +128,15 @@ export function PortfolioSnapshotPanel() {
             <p className="text-xs text-[var(--text-muted)]">至少积累两天快照后才会画出曲线。</p>
           ) : (
             <figure className="space-y-1">
-              <svg viewBox={`0 0 ${WIDTH} 120`} className="w-full" role="img" aria-label="组合总资产曲线">
-                <Segments points={points} coords={valueCoords} stroke="var(--accent)" />
+              <svg viewBox={`0 0 ${WIDTH} 120`} className="w-full" role="img" aria-label="组合单位净值曲线">
+                <Segments points={points} coords={navCoords} stroke="var(--accent)" />
               </svg>
               <svg viewBox={`0 0 ${WIDTH} 56`} className="w-full" role="img" aria-label="组合回撤曲线（越低回撤越大）">
                 <Segments points={points} coords={drawdownCoords} stroke="var(--bearish)" />
               </svg>
               <figcaption className="flex justify-between text-[10px] text-[var(--text-muted)]">
                 <span>{points[0].date}</span>
-                <span>上：总资产 {lo.toLocaleString("zh-CN")} – {hi.toLocaleString("zh-CN")} 元；下：回撤（越靠下越深）</span>
+                <span>上：单位净值 {lo.toFixed(4)} – {hi.toFixed(4)}；下：回撤（越靠下越深）</span>
                 <span>{points[points.length - 1].date}</span>
               </figcaption>
             </figure>

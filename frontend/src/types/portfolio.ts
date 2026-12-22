@@ -72,13 +72,26 @@ export interface PortfolioHealth {
   checkedAt: string;
 }
 
-/** 某个交易日收盘后的组合总资产；drawdownPct 相对此前最高快照。 */
+/**
+ * 某个交易日收盘后的组合总资产。nav 为单位净值（首个快照为 1），已剔除资金转入转出；
+ * drawdownPct 是单位净值相对此前最高点的回撤百分比。
+ */
 export interface PortfolioSnapshotPoint {
   date: string;
   totalValue: number;
+  nav: number;
   cashRatioPct: number;
   holdingsCount: number;
   drawdownPct: number;
+}
+
+/** 一笔资金进出：amount 正数转入、负数转出（元）。 */
+export interface CashFlow {
+  id: number;
+  flowDate: string;
+  amount: number;
+  note: string | null;
+  createdAt: string;
 }
 
 /** 每日体检中新出现的越线项；只在首次出现时记一条。 */
